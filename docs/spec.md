@@ -20,6 +20,7 @@ costenol --version    (o -v)
 |---|---|---|---|
 | Programa correcto | Lo que imprima el programa | | 0 |
 | Hay errores de compilación | Un error por línea, en orden | | 1 |
+| Error durante la ejecución (división por cero o se acabaron los datos para capturar) | Lo impreso hasta ese momento y el error | | 1 |
 | Sin argumento | `Debes enviar un archivo .pqek` | | 1 |
 | El archivo no se puede leer | | `No se pudo leer el archivo '<ruta>': <motivo>` | 1 |
 | Falla la escritura de la salida | Lo que alcanzó a imprimirse | `Error al escribir la salida: <motivo>` | 1 |
@@ -79,7 +80,7 @@ La forma de la línea decide qué instrucción es. Si no encaja en ninguna, el e
 <nombre> <Tipo>;
 ```
 
-- La variable queda sin valor (rareza R4).
+- La variable queda **sin valor** hasta que se le asigne o capture algo. Usarla antes es un error de compilación: `La variable 'x' no tiene valor` (rareza R4).
 - Declarar dos veces el mismo nombre es un error, aunque el tipo sea distinto.
 - La variable existe desde su línea en adelante: usarla antes es "no definida".
 - Una línea con error sintáctico no declara nada.
@@ -97,15 +98,18 @@ Casos: `01`, `02`, `11`, `39`.
 
 **En ejecución:**
 
-- Imprime el indicador `> ` sin salto de línea y lee una línea de la entrada estándar. Si la entrada se acabó, lee una línea vacía.
+- Imprime el indicador `> ` sin salto de línea y lee una línea de la entrada estándar.
 - Convierte lo leído según el tipo:
 
-| Tipo | Conversión | Ejemplos |
-|---|---|---|
-| Entero | Como `parseInt` de JavaScript: toma el prefijo numérico | `"12abc"` → `12`, `"0x1A"` → `26`, `"abc"` → `NaN` (rareza R7) |
-| Real | Como `parseFloat` de JavaScript | `"3.75"` → `3.75`, `"2.5xyz"` → `2.5` |
-| Texto | La línea tal cual, sin el salto de línea | |
-| Logico | `verdadero` solo si la línea es exactamente `verdadero`; cualquier otra cosa es `falso` | |
+| Tipo | Acepta | Ejemplos válidos | Ejemplos inválidos |
+|---|---|---|---|
+| Entero | Un signo opcional y dígitos, con espacios alrededor | `17`, ` -8 `, `+3` | `12abc`, `12.5`, `abc`, línea vacía |
+| Real | Un signo opcional y un número con o sin decimales | `3.75`, `5`, `.5`, `-0.5` | `2.5xyz`, `2,5`, `1e3` |
+| Texto | La línea tal cual, sin el salto de línea | Cualquier línea, incluso vacía | |
+| Logico | `verdadero` solo si la línea es exactamente `verdadero`; cualquier otra cosa es `falso` | Cualquier línea | |
+
+- Si lo escrito no es válido para un Entero o un Real, imprime `Debes escribir un Entero` (o `un Real`) y vuelve a pedir el dato, hasta recibir uno válido (rareza R7).
+- Si la entrada se acaba antes de recibir un dato, el programa termina con `Error en línea N, columna C: No hay más datos para capturar`.
 
 - En una terminal, el Enter del usuario produce el salto de línea. Cuando la entrada viene de un archivo o una tubería no hay eco, así que el indicador queda pegado a la salida siguiente (rareza R13).
 
@@ -125,8 +129,8 @@ Mensaje.Texto(<arg>, <arg>, ...);
 
 - Concatena los argumentos **sin separador** e imprime una línea.
 - Los textos se imprimen sin comillas y los lógicos como `verdadero` o `falso`.
-- Una variable sin valor se imprime como `null` (rareza R4).
-- Los números se imprimen como en JavaScript: `10.0` → `10`, `0.1 + 0.2` → `0.30000000000000004`, `Infinity`, `NaN`, `1e+21` (rareza R5).
+- Un Entero se imprime sin decimales: `18`, `-3`.
+- Un Real siempre muestra decimales, para distinguirlo de un Entero: `10.0`, `2.5`, `0.30000000000000004` (rareza R5). Los valores muy grandes o muy chicos usan exponente: `1e+21`, `1.5e-7`.
 
 Casos: `01`, `02`, `18`, `32`, `33`, `43`.
 
@@ -151,12 +155,13 @@ Los operadores binarios asocian a la izquierda: `a - b - c` es `(a - b) - c`.
 
 1. La variable destino debe estar declarada; si no, `Variable 'x' no definida` y no se revisa nada más.
 2. Si la expresión es **un literal solo**, su tipo debe ser igual al del destino. Si no, `Tipos incompatibles`. No hay conversión automática: `precio = 10;` con `precio Real` es error (rareza R10).
-3. Si es **una variable sola**, debe estar declarada y ser del mismo tipo que el destino. `r = e;` con `r Real` y `e Entero` es error.
+3. Si es **una variable sola**, debe estar declarada, tener valor y ser del mismo tipo que el destino. `r = e;` con `r Real` y `e Entero` es error.
 4. En cualquier otro caso es una **operación matemática**. Un literal entre paréntesis, como `(5)`, también cuenta como operación.
    - Si contiene un texto entre comillas: `No se puede usar Texto en operaciones matemáticas`, y no se sigue revisando.
    - Por cada variable, en el orden del código:
      - si no está declarada: `Variable 'x' no definida`;
-     - si es Texto o Logico: `Variable 'x' incompatible en operación matemática`.
+     - si es Texto o Logico: `Variable 'x' incompatible en operación matemática`;
+     - si todavía no tiene valor: `La variable 'x' no tiene valor`.
    - Si el destino no es Entero ni Real: `No se puede asignar operación matemática a '<Tipo>'`.
    - Si el destino es Entero, la operación usa un Real (variable o literal) y no hubo otros errores: `Tipos incompatibles` (rareza R8).
    - Una misma línea puede producir varios de estos errores.
@@ -165,9 +170,11 @@ Los operadores binarios asocian a la izquierda: `a - b - c` es `(a - b) - c`.
 
 - Los literales y las copias de variable asignan el valor directamente.
 - Las operaciones se evalúan sobre el árbol de sintaxis.
-- `/` siempre es división con decimales, aunque los dos lados sean Entero (rareza R1).
-- Dividir por cero da `Infinity`, o `NaN` en el caso de `0 / 0`, sin error.
-- Una variable sin valor cuenta como 0 dentro de una operación.
+- Una operación entre Enteros da un Entero, **división incluida**: `5 / 2` es `2` y `-7 / 2` es `-3`, porque se descartan los decimales (rareza R1).
+- Si cualquiera de los lados es Real, el resultado es Real: `5 / 2.0` es `2.5`.
+- Una operación entre Enteros guardada en un Real se convierte a Real: con `r Real`, `r = 7 / 2;` guarda `3.0`.
+- Dividir por cero, entre Enteros o entre Reales, detiene el programa con `Error en línea N, columna C: División por cero`. La columna apunta al `/` (rareza R5).
+- La variable destino tiene valor desde esa línea, aunque la línea tenga errores, para no producir más errores en las siguientes.
 
 Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`, `44`.
 
@@ -180,6 +187,7 @@ Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`
 | `Error sintáctico en línea N, columna C` | La línea no tiene la forma de ninguna instrucción, tiene un carácter no permitido, un texto sin cerrar, paréntesis desbalanceados, o `Mensaje.Texto` o `Captura` mal escritos | Al carácter o elemento que no se esperaba, o justo después del final de la línea si falta algo, como el `;` |
 | `Error en línea N, columna C: La variable 'x' ya fue declarada` | Declaración repetida | Al nombre de la variable |
 | `Error en línea N, columna C: Variable 'x' no definida` | Uso de una variable no declarada (captura, mensaje, asignación u operación) | A esa variable |
+| `Error en línea N, columna C: La variable 'x' no tiene valor` | Uso de una variable declarada a la que todavía no se le asignó ni capturó nada | A esa variable |
 | `Error en línea N, columna C: La captura no corresponde al tipo 'T'` | `Captura.X()` distinto del tipo T de la variable | Al tipo dentro de `Captura.X()` |
 | `Error en línea N, columna C: Tipos incompatibles` | Literal, variable u operación con Real asignados a un destino de otro tipo | Al comienzo del valor asignado |
 | `Error en línea N, columna C: No se puede usar Texto en operaciones matemáticas` | Texto entre comillas dentro de una operación | Al primer texto de la operación |
@@ -193,12 +201,22 @@ x Entero                 →  Error sintáctico en línea 1, columna 9   (falta 
 Mensaje.Texto();         →  Error sintáctico en línea 4, columna 15  (falta un argumento antes del ))
 ```
 
+### Errores de ejecución
+
+Estos errores aparecen al ejecutar, después de lo que el programa alcanzó a imprimir, y terminan el programa con código 1.
+
+| Mensaje | Cuándo | A qué apunta la columna |
+|---|---|---|
+| `Error en línea N, columna C: División por cero` | Una división cuyo divisor vale 0 o 0.0 | Al `/` |
+| `Error en línea N, columna C: No hay más datos para capturar` | Una `Captura` cuando la entrada ya se acabó | A la variable que se iba a capturar |
+
 ## 6. Modelo de ejecución
 
 - Una sola tabla global de variables: nombre → tipo y valor. No hay ámbitos.
 - Las instrucciones se ejecutan de arriba abajo, sin saltos ni ciclos.
 - Las declaraciones no hacen nada en ejecución.
-- Entero y Real se guardan como números de punto flotante de 64 bits, para conservar las rarezas R1 y R5.
+- Un Entero se guarda como entero de 64 bits y un Real como número de punto flotante de 64 bits.
+- Una línea con error sintáctico que empieza con `nombre =` cuenta como asignación de `nombre`, para no producir errores de "no tiene valor" en las líneas siguientes.
 
 ## 7. Rarezas
 
@@ -209,13 +227,13 @@ Cada fila es un comportamiento heredado del CLI en JavaScript que probablemente 
 
 | # | Caso | Comportamiento heredado | Corrección posible | Estado |
 |---|---|---|---|---|
-| R1 | `30` | `x Entero; x = 5 / 2;` guarda `2.5` | División entera (`2`) cuando los dos lados son Entero | mantenida |
+| R1 | `30` | `x Entero; x = 5 / 2;` guardaba `2.5` | | **corregida**: da `2` |
 | R2 | `31` | `ñame Entero;` se acepta, pero `ñame = 5;` es error sintáctico | Permitir `ñ` en cualquier posición de cualquier nombre | mantenida |
 | R3 | `32` | `Mensaje.Texto("Hola, mundo");` era error porque se partía por la coma | | **corregida** |
-| R4 | `33` | Una variable declarada y nunca asignada se imprime como `null` | Error de compilación o un valor por defecto (`0`, `""`, `falso`) | mantenida |
-| R5 | `34`, `40` | Números con formato de JavaScript: `0.30000000000000004`, `10.0` → `10`, `Infinity`, `NaN` | Un formato propio y que dividir por cero sea un error | mantenida |
+| R4 | `33` | Una variable declarada y nunca asignada se imprimía como `null` | | **corregida**: es error de compilación |
+| R5 | `34`, `40` | Números con formato de JavaScript: `10.0` → `10`, y dividir por cero daba `Infinity` o `NaN` | | **corregida**: un Real siempre muestra decimales y dividir por cero es un error |
 | R6 | `35` | Con variables `a` y `ab`, `r = a + ab;` hacía fallar el programa | | **corregida** |
-| R7 | `36` | `Captura.Entero()` con `abc` da `NaN`; con `12abc` da `12` | Un error claro o volver a pedir el dato | mantenida |
+| R7 | `36` | `Captura.Entero()` con `abc` daba `NaN`; con `12abc` daba `12` | | **corregida**: vuelve a pedir el dato |
 | R8 | `42` | `e Entero; e = r * 3;` (con `r` Real) guardaba `4.5` en un Entero | | **corregida** |
 | R9 | `39` | `x  Entero;` y `y Entero ;` eran error por los espacios | | **corregida** |
 | R10 | `38` | `precio Real; precio = 10;` es `Tipos incompatibles` | Convertir automáticamente Entero a Real | mantenida |
@@ -243,11 +261,11 @@ texto ──▶ lexer ──▶ tokens ──▶ parser ──▶ AST ──▶ 
 | `internal/diag` | Diagnósticos y su texto en español |
 | `internal/checker` | Tabla de símbolos y reglas de tipos |
 | `internal/compiler` | Une lexer, parser y checker |
-| `internal/interpreter` | Ejecuta el programa. `jscompat.go` reúne lo que imita a JavaScript (rarezas R5 y R7) |
+| `internal/interpreter` | Ejecuta el programa. `numbers.go` valida los datos capturados e imprime los números |
 
 ## 9. Diferencias con el CLI en JavaScript
 
-Además de las rarezas corregidas (R3, R6, R8, R9 y R12), estas diferencias vienen de usar un parser en lugar de expresiones regulares. Ningún caso de prueba de la versión en JavaScript las cubría:
+Además de las rarezas corregidas (R1, R3, R4, R5, R6, R7, R8, R9 y R12), estas diferencias vienen de usar un parser en lugar de expresiones regulares. Ningún caso de prueba de la versión en JavaScript las cubría:
 
 - Los errores léxicos y sintácticos de una línea se detectan antes que los semánticos. Con `y` sin declarar, `y = "abc;` es `Error sintáctico` (antes era `Variable 'y' no definida`).
 - En `Mensaje.Texto`, un argumento que no es texto ni nombre de variable (por ejemplo `5`) es `Error sintáctico` (antes era `Variable '5' no definida`).

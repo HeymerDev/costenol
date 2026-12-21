@@ -70,8 +70,10 @@ Los programas se guardan en archivos `.pqek`. Cada línea es una instrucción y 
 | Declaración | Crear una variable con su tipo | `edad Entero;` |
 | Asignación | Darle un valor | `nombre = "Heymer";` |
 | Operación | Calcular con `+ - * /` y paréntesis | `precio = (precio + 2.5) * 2;` |
-| Captura | Leer lo que escribe el usuario | `edad = Captura.Entero();` |
+| Captura | Leer lo que escribe el usuario (si no es un número válido, vuelve a preguntar) | `edad = Captura.Entero();` |
 | Mensaje | Mostrar textos y variables | `Mensaje.Texto("Tienes ", edad, " años");` |
+
+Entre dos `Entero`, la división descarta los decimales (`7 / 2` da `3`); con un `Real` de por medio da decimales (`7 / 2.0` da `3.5`). Dividir por cero detiene el programa con un error.
 
 Un programa completo, la calculadora de [`examples/calculadora.pqek`](examples/calculadora.pqek):
 
@@ -99,7 +101,7 @@ Antes de ejecutar nada, el compilador revisa el programa completo y muestra **to
   <img src="docs/assets/errores.svg" alt="Un programa con cuatro errores y los mensajes que muestra el compilador" width="80%">
 </p>
 
-Revisa variables no declaradas o repetidas, tipos que no coinciden, `Texto` o `Logico` dentro de operaciones, textos sin cerrar, paréntesis desbalanceados y errores de sintaxis.
+Revisa variables no declaradas o repetidas, variables usadas antes de tener valor, tipos que no coinciden, `Texto` o `Logico` dentro de operaciones, textos sin cerrar, paréntesis desbalanceados y errores de sintaxis.
 
 La descripción completa del lenguaje, con todos sus detalles y rarezas conocidas, está en la **[especificación](docs/spec.md)**.
 
