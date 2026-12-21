@@ -1,4 +1,4 @@
-Error sintáctico en línea 4
-Error sintáctico en línea 5
-Error sintáctico en línea 6
+Error sintáctico en línea 4, columna 8
+Error sintáctico en línea 5, columna 7
+Error sintáctico en línea 6, columna 7
 --- exit code: 1

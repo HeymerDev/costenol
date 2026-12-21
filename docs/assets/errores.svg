@@ -21,9 +21,9 @@
   <rect x="4" y="206" width="3" height="19" rx="1.5" fill="#f38ba8"/>
   <text x="36" y="220" text-anchor="end" fill="#6c7086">7</text><text x="52" y="220"><tspan fill="#89b4fa">Mensaje</tspan><tspan fill="#9399b2">.</tspan><tspan fill="#89b4fa">Texto</tspan><tspan fill="#9399b2">(</tspan><tspan fill="#a6e3a1">&#34;Hola, &#34;</tspan> <tspan fill="#d0b4ff">nombre</tspan><tspan fill="#9399b2">)</tspan><tspan fill="#9399b2">;</tspan></text>
   <text x="24" y="289"><tspan fill="#94e2d5">$</tspan> <tspan fill="#cdd6f4">costenol errores.pqek</tspan></text>
-  <text x="24" y="312"><tspan fill="#f38ba8">Error en línea 4: Tipos incompatibles</tspan></text>
-  <text x="24" y="335"><tspan fill="#f38ba8">Error en línea 5: No se puede asignar operación matemática a &#39;Texto&#39;</tspan></text>
-  <text x="24" y="358"><tspan fill="#f38ba8">Error en línea 6: Variable &#39;total&#39; no definida</tspan></text>
-  <text x="24" y="381"><tspan fill="#f38ba8">Error sintáctico en línea 7</tspan></text>
+  <text x="24" y="312"><tspan fill="#f38ba8">Error en línea 4, columna 8: Tipos incompatibles</tspan></text>
+  <text x="24" y="335"><tspan fill="#f38ba8">Error en línea 5, columna 10: No se puede asignar operación matemática a &#39;Texto&#39;</tspan></text>
+  <text x="24" y="358"><tspan fill="#f38ba8">Error en línea 6, columna 1: Variable &#39;total&#39; no definida</tspan></text>
+  <text x="24" y="381"><tspan fill="#f38ba8">Error sintáctico en línea 7, columna 24</tspan></text>
   </g>
 </svg>

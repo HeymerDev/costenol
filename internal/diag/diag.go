@@ -1,8 +1,10 @@
 // Package diag defines the diagnostics (compile errors) reported to the user.
 //
 // The text printed to the user is in Spanish, because it is part of the
-// Costeñol language. Positions keep the column so it can be shown in the
-// future; today only the line is printed.
+// Costeñol language:
+//
+//	Error en línea 4, columna 8: Tipos incompatibles
+//	Error sintáctico en línea 7, columna 23
 package diag
 
 import (
@@ -31,10 +33,14 @@ type Diagnostic struct {
 
 // String returns the text printed to the user.
 func (d Diagnostic) String() string {
-	if d.Kind == Syntax {
-		return fmt.Sprintf("Error sintáctico en línea %d", d.Pos.Line)
+	where := fmt.Sprintf("línea %d", d.Pos.Line)
+	if d.Pos.Column > 0 {
+		where += fmt.Sprintf(", columna %d", d.Pos.Column)
 	}
-	return fmt.Sprintf("Error en línea %d: %s", d.Pos.Line, d.Message)
+	if d.Kind == Syntax {
+		return "Error sintáctico en " + where
+	}
+	return fmt.Sprintf("Error en %s: %s", where, d.Message)
 }
 
 // Errorf builds a semantic diagnostic.

@@ -1,5 +1,5 @@
-Error en línea 4: No se puede usar Texto en operaciones matemáticas
-Error en línea 5: Variable 't' incompatible en operación matemática
-Error en línea 6: Variable 'l' incompatible en operación matemática
-Error en línea 7: No se puede asignar operación matemática a 'Texto'
+Error en línea 4, columna 9: No se puede usar Texto en operaciones matemáticas
+Error en línea 5, columna 5: Variable 't' incompatible en operación matemática
+Error en línea 6, columna 5: Variable 'l' incompatible en operación matemática
+Error en línea 7, columna 5: No se puede asignar operación matemática a 'Texto'
 --- exit code: 1

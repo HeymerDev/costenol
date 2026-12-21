@@ -16,12 +16,22 @@ func TestString(t *testing.T) {
 		{
 			name: "semantic error prints its message",
 			d:    Errorf(pos, "Variable '%s' no definida", "x"),
-			want: "Error en línea 4: Variable 'x' no definida",
+			want: "Error en línea 4, columna 9: Variable 'x' no definida",
 		},
 		{
 			name: "syntax error hides the internal detail",
 			d:    SyntaxError(pos, "expected ';'"),
-			want: "Error sintáctico en línea 4",
+			want: "Error sintáctico en línea 4, columna 9",
+		},
+		{
+			name: "an unknown column is left out",
+			d:    Errorf(token.Pos{Line: 2}, "Tipos incompatibles"),
+			want: "Error en línea 2: Tipos incompatibles",
+		},
+		{
+			name: "an unknown column is left out of syntax errors too",
+			d:    SyntaxError(token.Pos{Line: 2}, "x"),
+			want: "Error sintáctico en línea 2",
 		},
 	}
 	for _, tt := range tests {

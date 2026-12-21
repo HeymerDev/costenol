@@ -51,27 +51,27 @@ func TestCheck(t *testing.T) {
 		{
 			name:  "duplicate declaration, even with another type",
 			lines: []string{"x Entero;", "x Texto;"},
-			want:  []string{"Error en línea 2: La variable 'x' ya fue declarada"},
+			want:  []string{"Error en línea 2, columna 1: La variable 'x' ya fue declarada"},
 		},
 		{
 			name:  "variables must be declared before use",
 			lines: []string{"x = 5;", "x Entero;", "x = z;", "Mensaje.Texto(w);", "y = Captura.Texto();"},
 			want: []string{
-				"Error en línea 1: Variable 'x' no definida",
-				"Error en línea 3: Variable 'z' no definida",
-				"Error en línea 4: Variable 'w' no definida",
-				"Error en línea 5: Variable 'y' no definida",
+				"Error en línea 1, columna 1: Variable 'x' no definida",
+				"Error en línea 3, columna 5: Variable 'z' no definida",
+				"Error en línea 4, columna 15: Variable 'w' no definida",
+				"Error en línea 5, columna 1: Variable 'y' no definida",
 			},
 		},
 		{
 			name:  "Mensaje.Texto reports only the first undefined variable",
 			lines: []string{`Mensaje.Texto(a, "-", b);`},
-			want:  []string{"Error en línea 1: Variable 'a' no definida"},
+			want:  []string{"Error en línea 1, columna 15: Variable 'a' no definida"},
 		},
 		{
 			name:  "capture of another type",
 			lines: []string{"e Entero;", "e = Captura.Texto();"},
-			want:  []string{"Error en línea 2: La captura no corresponde al tipo 'Entero'"},
+			want:  []string{"Error en línea 2, columna 13: La captura no corresponde al tipo 'Entero'"},
 		},
 		{
 			name: "literal or variable of another type",
@@ -81,12 +81,12 @@ func TestCheck(t *testing.T) {
 				"r = 10;", // no Entero to Real conversion (quirk R10)
 			},
 			want: []string{
-				"Error en línea 5: Tipos incompatibles",
-				"Error en línea 6: Tipos incompatibles",
-				"Error en línea 7: Tipos incompatibles",
-				"Error en línea 8: Tipos incompatibles",
-				"Error en línea 9: Tipos incompatibles",
-				"Error en línea 10: Tipos incompatibles",
+				"Error en línea 5, columna 5: Tipos incompatibles",
+				"Error en línea 6, columna 5: Tipos incompatibles",
+				"Error en línea 7, columna 5: Tipos incompatibles",
+				"Error en línea 8, columna 5: Tipos incompatibles",
+				"Error en línea 9, columna 5: Tipos incompatibles",
+				"Error en línea 10, columna 5: Tipos incompatibles",
 			},
 		},
 		{
@@ -96,28 +96,28 @@ func TestCheck(t *testing.T) {
 				`e = 1 + "a";`, "e = t + 1;", "e = l * 2;", "t = e + 1;",
 			},
 			want: []string{
-				"Error en línea 4: No se puede usar Texto en operaciones matemáticas",
-				"Error en línea 5: Variable 't' incompatible en operación matemática",
-				"Error en línea 6: Variable 'l' incompatible en operación matemática",
-				"Error en línea 7: No se puede asignar operación matemática a 'Texto'",
+				"Error en línea 4, columna 9: No se puede usar Texto en operaciones matemáticas",
+				"Error en línea 5, columna 5: Variable 't' incompatible en operación matemática",
+				"Error en línea 6, columna 5: Variable 'l' incompatible en operación matemática",
+				"Error en línea 7, columna 5: No se puede asignar operación matemática a 'Texto'",
 			},
 		},
 		{
 			name:  "one operation can report several errors, in source order",
 			lines: []string{"t Texto;", "l Logico;", "l = t + x + t;"},
 			want: []string{
-				"Error en línea 3: Variable 't' incompatible en operación matemática",
-				"Error en línea 3: Variable 'x' no definida",
-				"Error en línea 3: Variable 't' incompatible en operación matemática",
-				"Error en línea 3: No se puede asignar operación matemática a 'Logico'",
+				"Error en línea 3, columna 5: Variable 't' incompatible en operación matemática",
+				"Error en línea 3, columna 9: Variable 'x' no definida",
+				"Error en línea 3, columna 13: Variable 't' incompatible en operación matemática",
+				"Error en línea 3, columna 5: No se puede asignar operación matemática a 'Logico'",
 			},
 		},
 		{
 			name:  "an operation with a Real does not fit in an Entero (quirk R8, fixed)",
 			lines: []string{"r Real;", "e Entero;", "e = r * 3;", "e = 2 * 1.5;"},
 			want: []string{
-				"Error en línea 3: Tipos incompatibles",
-				"Error en línea 4: Tipos incompatibles",
+				"Error en línea 3, columna 5: Tipos incompatibles",
+				"Error en línea 4, columna 5: Tipos incompatibles",
 			},
 		},
 		{
