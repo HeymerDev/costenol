@@ -43,7 +43,7 @@ func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
 			return one(undefined(s.Name, s.NamePos))
 		}
 		if typ != s.Type {
-			return one(diag.Errorf(s.NamePos, "La captura no corresponde al tipo '%s'", typ))
+			return one(diag.Errorf(s.TypePos, "La captura no corresponde al tipo '%s'", typ))
 		}
 		return nil
 
@@ -101,14 +101,14 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 	}
 
 	if valueType != target {
-		return one(incompatible(s.NamePos))
+		return one(incompatible(s.ValuePos))
 	}
 	return nil
 }
 
 func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []diag.Diagnostic {
-	if containsText(s.Value) {
-		return one(diag.Errorf(s.NamePos, "No se puede usar Texto en operaciones matemáticas"))
+	if text := firstText(s.Value); text != nil {
+		return one(diag.Errorf(text.Pos, "No se puede usar Texto en operaciones matemáticas"))
 	}
 
 	var diags []diag.Diagnostic
@@ -133,22 +133,23 @@ func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []di
 
 	switch {
 	case !target.IsNumeric():
-		diags = append(diags, diag.Errorf(s.NamePos, "No se puede asignar operación matemática a '%s'", target))
+		diags = append(diags, diag.Errorf(s.ValuePos, "No se puede asignar operación matemática a '%s'", target))
 	case target == ast.TypeInt && usesReal && len(diags) == 0:
 		// An operation with a Real gives a Real, which does not fit in an
 		// Entero (quirk R8 in the spec, fixed). Dividing two Enteros still
 		// gives decimals (quirk R1, kept).
-		diags = append(diags, incompatible(s.NamePos))
+		diags = append(diags, incompatible(s.ValuePos))
 	}
 
 	return diags
 }
 
-func containsText(e ast.Expr) bool {
-	found := false
+// firstText returns the first text literal in e, in source order, or nil.
+func firstText(e ast.Expr) *ast.TextLit {
+	var found *ast.TextLit
 	ast.Walk(e, func(e ast.Expr) {
-		if _, ok := e.(*ast.TextLit); ok {
-			found = true
+		if t, ok := e.(*ast.TextLit); ok && found == nil {
+			found = t
 		}
 	})
 	return found

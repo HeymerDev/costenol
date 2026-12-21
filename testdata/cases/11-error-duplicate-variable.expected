@@ -1,2 +1,2 @@
-Error en línea 2: La variable 'x' ya fue declarada
+Error en línea 2, columna 1: La variable 'x' ya fue declarada
 --- exit code: 1

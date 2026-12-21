@@ -1,4 +1,4 @@
-Error en línea 2: Variable 'y' no definida
-Error en línea 3: Variable 'z' no definida
-Error en línea 4: Variable 'w' no definida
+Error en línea 2, columna 1: Variable 'y' no definida
+Error en línea 3, columna 5: Variable 'z' no definida
+Error en línea 4, columna 15: Variable 'w' no definida
 --- exit code: 1

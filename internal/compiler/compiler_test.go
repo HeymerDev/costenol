@@ -67,12 +67,12 @@ func TestCompileReportsEveryErrorInLineOrder(t *testing.T) {
 
 	_, diags := Compile(src)
 	want := []string{
-		"Error sintáctico en línea 1",
-		"Error en línea 4: Variable 'y' no definida",
-		"Error sintáctico en línea 5",
-		"Error en línea 6: La variable 'x' ya fue declarada",
-		"Error sintáctico en línea 7",
-		"Error sintáctico en línea 8",
+		"Error sintáctico en línea 1, columna 9",
+		"Error en línea 4, columna 1: Variable 'y' no definida",
+		"Error sintáctico en línea 5, columna 5",
+		"Error en línea 6, columna 1: La variable 'x' ya fue declarada",
+		"Error sintáctico en línea 7, columna 7",
+		"Error sintáctico en línea 8, columna 15",
 	}
 	if got := messages(diags); !reflect.DeepEqual(got, want) {
 		t.Errorf("diagnostics:\n got: %q\nwant: %q", got, want)

@@ -172,6 +172,7 @@ func (p *parser) parseCapture() (ast.Stmt, error) {
 	if _, err := p.expect(token.Dot); err != nil {
 		return nil, err
 	}
+	typeTok, _ := p.peek(0)
 	typ, err := p.expectType()
 	if err != nil {
 		return nil, err
@@ -185,7 +186,7 @@ func (p *parser) parseCapture() (ast.Stmt, error) {
 	if err := p.expectEnd(); err != nil {
 		return nil, err
 	}
-	return &ast.Capture{Name: name.Lit, NamePos: name.Pos, Type: typ}, nil
+	return &ast.Capture{Name: name.Lit, NamePos: name.Pos, Type: typ, TypePos: typeTok.Pos}, nil
 }
 
 func (p *parser) parsePrint() (ast.Stmt, error) {
@@ -226,6 +227,7 @@ func (p *parser) parseAssignment() (ast.Stmt, error) {
 	name, _ := p.expect(token.Ident)
 	p.pos++ // "=", already checked by parseStmt
 
+	valueTok, _ := p.peek(0)
 	value, err := p.parseExpr()
 	if err != nil {
 		return nil, err
@@ -240,7 +242,7 @@ func (p *parser) parseAssignment() (ast.Stmt, error) {
 		value = &ast.BoolLit{Value: id.Name == "verdadero"}
 	}
 
-	return &ast.Assignment{Name: name.Lit, NamePos: name.Pos, Value: value}, nil
+	return &ast.Assignment{Name: name.Lit, NamePos: name.Pos, Value: value, ValuePos: valueTok.Pos}, nil
 }
 
 // parseBinary parses operands joined by any of ops, left-associative.
@@ -312,7 +314,7 @@ func (p *parser) parsePrimary() (ast.Expr, error) {
 
 	case token.Text:
 		p.pos++
-		return &ast.TextLit{Value: t.Lit}, nil
+		return &ast.TextLit{Value: t.Lit, Pos: t.Pos}, nil
 
 	case token.Ident:
 		if t.Lit == "Captura" {

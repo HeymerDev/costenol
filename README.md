@@ -93,7 +93,7 @@ Mensaje.Texto("División: ", resultado);
 
 ### Errores que se entienden
 
-Antes de ejecutar nada, el compilador revisa el programa completo y muestra **todos** los errores, cada uno con su línea:
+Antes de ejecutar nada, el compilador revisa el programa completo y muestra **todos** los errores, cada uno con su línea y su columna:
 
 <p align="center">
   <img src="docs/assets/errores.svg" alt="Un programa con cuatro errores y los mensajes que muestra el compilador" width="80%">
@@ -163,8 +163,8 @@ Las capturas de este README (`docs/assets/demo.svg` y `errores.svg`) salen de ej
 
 - **Lenguaje:** condicionales y comparaciones, ciclos, funciones, arreglos y operadores lógicos.
 - **Decisiones pendientes:** qué hacer con las rarezas heredadas de la primera versión ([sección 7 de la especificación](docs/spec.md#7-rarezas)).
-- **Compilador:** mostrar la columna en los mensajes de error y compilar a WebAssembly.
-- **Herramientas:** una extensión de VS Code y volver a conectar la IDE web (en la rama `main`).
+- **Compilador:** compilar a WebAssembly.
+- **Herramientas:** una extensión de VS Code y volver a conectar la IDE web de la primera versión (guardada en el tag [`js-v1.0.2`](https://github.com/HeymerDev/costenol/tree/js-v1.0.2)).
 
 ## Licencia
 
