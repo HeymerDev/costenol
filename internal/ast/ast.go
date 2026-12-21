@@ -48,6 +48,7 @@ type Capture struct {
 	Name    string
 	NamePos token.Pos
 	Type    Type
+	TypePos token.Pos // position of the type in Captura.Tipo()
 }
 
 // Print is `Mensaje.Texto(arg, ...);`.
@@ -64,9 +65,10 @@ type PrintArg struct {
 
 // Assignment is `nombre = expresión;`.
 type Assignment struct {
-	Name    string
-	NamePos token.Pos
-	Value   Expr
+	Name     string
+	NamePos  token.Pos
+	Value    Expr
+	ValuePos token.Pos // position of the first token of Value
 }
 
 func (*Declaration) stmtNode() {}
@@ -89,7 +91,10 @@ type IntLit struct{ Value float64 }
 type RealLit struct{ Value float64 }
 
 // TextLit is a text literal such as "hola".
-type TextLit struct{ Value string }
+type TextLit struct {
+	Value string
+	Pos   token.Pos
+}
 
 // BoolLit is `verdadero` or `falso`. The parser only produces it when the
 // whole right-hand side is one of those words, because they are not reserved
