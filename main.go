@@ -7,6 +7,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -62,7 +63,8 @@ func main() {
 }
 
 // run executes the command and returns its exit code: 0 on success, 1 when
-// the file cannot be read, the program has errors or the output fails.
+// the file cannot be read, the program has compile or runtime errors, or
+// the output fails.
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprintln(stdout, missingFile)
@@ -97,7 +99,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 
 	if err := interpreter.New(stdin, stdout).Run(prog); err != nil {
-		fmt.Fprintf(stderr, "Error al escribir la salida: %v\n", err)
+		// A runtime error, like a division by zero, is part of the program
+		// output; a failure to write the output is not.
+		var runtimeErr *interpreter.RuntimeError
+		if errors.As(err, &runtimeErr) {
+			fmt.Fprintln(stdout, runtimeErr)
+		} else {
+			fmt.Fprintf(stderr, "Error al escribir la salida: %v\n", err)
+		}
 		return 1
 	}
 	return 0

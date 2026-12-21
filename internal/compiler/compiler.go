@@ -4,6 +4,7 @@ package compiler
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -19,6 +20,10 @@ import (
 type Program struct {
 	Stmts []ast.Stmt
 }
+
+// assignmentTarget finds the variable of a line that looks like an
+// assignment, even when the rest of the line has a syntax error.
+var assignmentTarget = regexp.MustCompile(`^([A-Za-zñÑ][A-Za-z0-9]*)\s*=`)
 
 // byteOrderMark may appear at the start of files saved by some editors.
 const byteOrderMark = 0xFEFF
@@ -44,6 +49,9 @@ func Compile(src string) (*Program, []diag.Diagnostic) {
 		stmt, err := parseLine(lineNo, line)
 		if err != nil {
 			diags = append(diags, syntaxDiagnostic(lineNo, err))
+			if m := assignmentTarget.FindStringSubmatch(line); m != nil {
+				table.AssumeValue(m[1])
+			}
 			continue
 		}
 

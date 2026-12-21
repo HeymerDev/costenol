@@ -3,6 +3,7 @@
 package compiler_test
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -78,7 +79,10 @@ func FuzzCompile(f *testing.F) {
 		if len(diags) > 0 {
 			return
 		}
-		if err := interpreter.New(strings.NewReader(input), io.Discard).Run(prog); err != nil {
+		// Division by zero or running out of input are expected runtime
+		// errors; anything else (or a panic) is a bug.
+		var runtimeErr *interpreter.RuntimeError
+		if err := interpreter.New(strings.NewReader(input), io.Discard).Run(prog); err != nil && !errors.As(err, &runtimeErr) {
 			t.Fatalf("Run returned error: %v", err)
 		}
 	})

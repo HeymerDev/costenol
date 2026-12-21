@@ -1,2 +1,2 @@
-Infinity NaN
---- exit code: 0
+Error en línea 3, columna 7: División por cero
+--- exit code: 1

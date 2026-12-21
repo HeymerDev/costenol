@@ -176,6 +176,7 @@ func TestParseLineErrors(t *testing.T) {
 		{"x = 1 + 2);", 10, "expected ';'"},
 		{"x = 2 * * 3;", 9, "expected a value, found '*'"},
 		{"x = ;", 5, "expected a value, found ';'"},
+		{"x = 99999999999999999999;", 5, `integer out of range "99999999999999999999"`},
 
 		// Names that start with ñ (quirk R2)
 		{"ñame = 5;", 1, `invalid variable name "ñame"`},
