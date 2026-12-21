@@ -2,7 +2,7 @@
 
 Este documento describe cómo se comporta Costeñol en su implementación en Go (`main.go` e `internal/`).
 
-El lenguaje nació como un CLI en JavaScript (versión 1.0.2, que sigue en la rama `main`). La versión en Go se comporta igual, salvo las rarezas marcadas como **corregida** en la [sección 7](#7-rarezas) y las diferencias de la [sección 9](#9-diferencias-con-el-cli-en-javascript).
+El lenguaje nació como un CLI en JavaScript, con una IDE web (versión 1.0.2, guardada en el tag [`js-v1.0.2`](https://github.com/HeymerDev/costenol/tree/js-v1.0.2)). La versión en Go se comporta igual, salvo las rarezas marcadas como **corregida** en la [sección 7](#7-rarezas) y las diferencias de la [sección 9](#9-diferencias-con-el-cli-en-javascript).
 
 Cada comportamiento está respaldado por un caso en [`testdata/cases/`](../testdata/cases). Los casos se citan por su número: `12` es `12-error-incompatible-types.pqek`.
 

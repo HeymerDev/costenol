@@ -164,7 +164,7 @@ Las capturas de este README (`docs/assets/demo.svg` y `errores.svg`) salen de ej
 - **Lenguaje:** condicionales y comparaciones, ciclos, funciones, arreglos y operadores lógicos.
 - **Decisiones pendientes:** qué hacer con las rarezas heredadas de la primera versión ([sección 7 de la especificación](docs/spec.md#7-rarezas)).
 - **Compilador:** mostrar la columna en los mensajes de error y compilar a WebAssembly.
-- **Herramientas:** una extensión de VS Code y volver a conectar la IDE web (en la rama `main`).
+- **Herramientas:** una extensión de VS Code y volver a conectar la IDE web de la primera versión (guardada en el tag [`js-v1.0.2`](https://github.com/HeymerDev/costenol/tree/js-v1.0.2)).
 
 ## Licencia
 
