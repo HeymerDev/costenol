@@ -71,7 +71,7 @@ No hay literales negativos: `-5` es una operación (sección 4.4).
 
 ## 4. Instrucciones
 
-La forma de la línea decide qué instrucción es. Si no encaja en ninguna, el error es `Error sintáctico en línea N`.
+La forma de la línea decide qué instrucción es. Si no encaja en ninguna, el error es `Error sintáctico en línea N, columna C`.
 
 ### 4.1 Declaración
 
@@ -173,20 +173,25 @@ Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`
 
 ## 5. Catálogo de mensajes de error
 
-`N` es el número de línea.
+`N` es el número de línea y `C` el de columna, los dos contados desde 1. La columna cuenta caracteres, así que una `ñ` o una letra con tilde cuentan como uno.
 
-| Mensaje | Cuándo |
-|---|---|
-| `Error sintáctico en línea N` | La línea no tiene la forma de ninguna instrucción, tiene un carácter no permitido, un texto sin cerrar, paréntesis desbalanceados, o `Mensaje.Texto` o `Captura` mal escritos |
-| `Error en línea N: La variable 'x' ya fue declarada` | Declaración repetida |
-| `Error en línea N: Variable 'x' no definida` | Uso de una variable no declarada (captura, mensaje, asignación u operación) |
-| `Error en línea N: La captura no corresponde al tipo 'T'` | `Captura.X()` distinto del tipo T de la variable |
-| `Error en línea N: Tipos incompatibles` | Literal, variable u operación con Real asignados a un destino de otro tipo |
-| `Error en línea N: No se puede usar Texto en operaciones matemáticas` | Texto entre comillas dentro de una operación |
-| `Error en línea N: Variable 'x' incompatible en operación matemática` | Variable Texto o Logico dentro de una operación |
-| `Error en línea N: No se puede asignar operación matemática a 'T'` | Operación asignada a una variable Texto o Logico |
+| Mensaje | Cuándo | A qué apunta la columna |
+|---|---|---|
+| `Error sintáctico en línea N, columna C` | La línea no tiene la forma de ninguna instrucción, tiene un carácter no permitido, un texto sin cerrar, paréntesis desbalanceados, o `Mensaje.Texto` o `Captura` mal escritos | Al carácter o elemento que no se esperaba, o justo después del final de la línea si falta algo, como el `;` |
+| `Error en línea N, columna C: La variable 'x' ya fue declarada` | Declaración repetida | Al nombre de la variable |
+| `Error en línea N, columna C: Variable 'x' no definida` | Uso de una variable no declarada (captura, mensaje, asignación u operación) | A esa variable |
+| `Error en línea N, columna C: La captura no corresponde al tipo 'T'` | `Captura.X()` distinto del tipo T de la variable | Al tipo dentro de `Captura.X()` |
+| `Error en línea N, columna C: Tipos incompatibles` | Literal, variable u operación con Real asignados a un destino de otro tipo | Al comienzo del valor asignado |
+| `Error en línea N, columna C: No se puede usar Texto en operaciones matemáticas` | Texto entre comillas dentro de una operación | Al primer texto de la operación |
+| `Error en línea N, columna C: Variable 'x' incompatible en operación matemática` | Variable Texto o Logico dentro de una operación | A esa variable |
+| `Error en línea N, columna C: No se puede asignar operación matemática a 'T'` | Operación asignada a una variable Texto o Logico | Al comienzo de la operación |
 
-Internamente cada error guarda también la columna, pero por ahora solo se imprime la línea.
+Ejemplos, con el caso `16`:
+
+```
+x Entero                 →  Error sintáctico en línea 1, columna 9   (falta el ;)
+Mensaje.Texto();         →  Error sintáctico en línea 4, columna 15  (falta un argumento antes del ))
+```
 
 ## 6. Modelo de ejecución
 
@@ -250,6 +255,7 @@ Además de las rarezas corregidas (R3, R6, R8, R9 y R12), estas diferencias vien
 - `x = Captura;` es `Error sintáctico`, igual que cualquier uso de `Captura` fuera de `x = Captura.Tipo();`.
 - Si el archivo no se puede leer, el CLI lo explica en la salida de error en lugar de fallar con un error de Node.
 - Existen `--help` y `--version`.
+- Los mensajes de error indican la columna además de la línea.
 
 ## 10. Pruebas
 
