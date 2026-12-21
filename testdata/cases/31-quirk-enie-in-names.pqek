@@ -1,2 +1,5 @@
 ñame Entero;
+año Entero;
 ñame = 5;
+año = ñame + 2020;
+Mensaje.Texto(ñame, " ", año);

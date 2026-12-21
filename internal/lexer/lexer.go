@@ -36,11 +36,14 @@ func isASCIILetter(r rune) bool { return (r >= 'a' && r <= 'z') || (r >= 'A' && 
 
 func isDigit(r rune) bool { return r >= '0' && r <= '9' }
 
-// An identifier may start with ñ or Ñ, but the rest only allows ASCII letters
-// and digits (quirk R2 in the spec, kept for now).
-func isIdentStart(r rune) bool { return isASCIILetter(r) || r == 'ñ' || r == 'Ñ' }
+func isEnie(r rune) bool { return r == 'ñ' || r == 'Ñ' }
 
-func isIdentPart(r rune) bool { return isASCIILetter(r) || isDigit(r) }
+// An identifier is made of ASCII letters, ñ and digits, and cannot start with
+// a digit: año, ñame, num1 (quirk R2 in the spec, fixed). Accented letters
+// are not allowed.
+func isIdentStart(r rune) bool { return isASCIILetter(r) || isEnie(r) }
+
+func isIdentPart(r rune) bool { return isASCIILetter(r) || isEnie(r) || isDigit(r) }
 
 // Tokenize returns the tokens of src, which is line number line of the file.
 // It stops at the first error.

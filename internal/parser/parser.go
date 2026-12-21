@@ -19,7 +19,6 @@ package parser
 import (
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/HeymerDev/costenol/v2/internal/ast"
 	"github.com/HeymerDev/costenol/v2/internal/token"
@@ -117,12 +116,6 @@ func (p *parser) expectEnd() error {
 	return nil
 }
 
-// Outside declarations and Mensaje.Texto, a name cannot start with ñ
-// (quirk R2 in the spec, kept for now).
-func startsWithEnie(name string) bool {
-	return strings.HasPrefix(name, "ñ") || strings.HasPrefix(name, "Ñ")
-}
-
 func (p *parser) parseStmt() (ast.Stmt, error) {
 	first, ok := p.peek(0)
 	if !ok || first.Kind != token.Ident {
@@ -140,9 +133,6 @@ func (p *parser) parseStmt() (ast.Stmt, error) {
 	case second.Kind == token.Ident:
 		return p.parseDeclaration()
 	case second.Kind == token.Assign:
-		if startsWithEnie(first.Lit) {
-			return nil, p.errorf("invalid variable name %q", first.Lit)
-		}
 		if third, _ := p.peek(2); third.Kind == token.Ident && third.Lit == "Captura" {
 			return p.parseCapture()
 		}
@@ -236,12 +226,6 @@ func (p *parser) parseAssignment() (ast.Stmt, error) {
 		return nil, err
 	}
 
-	// `x = verdadero;` and `x = falso;` are boolean literals even if a
-	// variable has that name (quirk R11 in the spec, kept for now).
-	if id, ok := value.(*ast.Ident); ok && (id.Name == "verdadero" || id.Name == "falso") {
-		value = &ast.BoolLit{Value: id.Name == "verdadero"}
-	}
-
 	return &ast.Assignment{Name: name.Lit, NamePos: name.Pos, Value: value, ValuePos: valueTok.Pos}, nil
 }
 
@@ -325,10 +309,12 @@ func (p *parser) parsePrimary() (ast.Expr, error) {
 		if t.Lit == "Captura" {
 			return nil, p.errorf("Captura can only be used alone: x = Captura.Tipo();")
 		}
-		if startsWithEnie(t.Lit) {
-			return nil, p.errorf("invalid variable name %q", t.Lit)
-		}
 		p.pos++
+		// verdadero and falso are reserved words, so they are always boolean
+		// literals (quirk R11 in the spec, fixed).
+		if t.Lit == "verdadero" || t.Lit == "falso" {
+			return &ast.BoolLit{Value: t.Lit == "verdadero", Pos: t.Pos}, nil
+		}
 		return &ast.Ident{Name: t.Lit, Pos: t.Pos}, nil
 
 	case token.LParen:

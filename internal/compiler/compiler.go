@@ -23,7 +23,7 @@ type Program struct {
 
 // assignmentTarget finds the variable of a line that looks like an
 // assignment, even when the rest of the line has a syntax error.
-var assignmentTarget = regexp.MustCompile(`^([A-Za-zñÑ][A-Za-z0-9]*)\s*=`)
+var assignmentTarget = regexp.MustCompile(`^([A-Za-zñÑ][A-Za-z0-9ñÑ]*)\s*=`)
 
 // byteOrderMark may appear at the start of files saved by some editors.
 const byteOrderMark = 0xFEFF

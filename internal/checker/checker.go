@@ -45,6 +45,9 @@ func (t *SymbolTable) Lookup(name string) (ast.Type, bool) {
 func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
 	switch s := s.(type) {
 	case *ast.Declaration:
+		if isReserved(s.Name) {
+			return one(reservedWord(s.Name, s.NamePos))
+		}
 		if _, exists := table.types[s.Name]; exists {
 			return one(diag.Errorf(s.NamePos, "La variable '%s' ya fue declarada", s.Name))
 		}
@@ -52,6 +55,9 @@ func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
 		return nil
 
 	case *ast.Capture:
+		if isReserved(s.Name) {
+			return one(reservedWord(s.Name, s.NamePos))
+		}
 		typ, ok := table.Lookup(s.Name)
 		if !ok {
 			return one(undefined(s.Name, s.NamePos))
@@ -67,6 +73,9 @@ func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
 		for _, arg := range s.Args {
 			if !arg.IsVar {
 				continue
+			}
+			if isReserved(arg.Value) {
+				return one(reservedWord(arg.Value, arg.Pos))
 			}
 			if _, ok := table.Lookup(arg.Value); !ok {
 				return one(undefined(arg.Value, arg.Pos))
@@ -85,6 +94,20 @@ func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
 
 func one(d diag.Diagnostic) []diag.Diagnostic { return []diag.Diagnostic{d} }
 
+// reservedWords cannot be used as variable names (quirk R11 in the spec,
+// fixed).
+var reservedWords = map[string]bool{
+	"verdadero": true, "falso": true,
+	"Mensaje": true, "Captura": true,
+	"Entero": true, "Real": true, "Texto": true, "Logico": true,
+}
+
+func isReserved(name string) bool { return reservedWords[name] }
+
+func reservedWord(name string, pos token.Pos) diag.Diagnostic {
+	return diag.Errorf(pos, "'%s' es una palabra reservada", name)
+}
+
 func undefined(name string, pos token.Pos) diag.Diagnostic {
 	return diag.Errorf(pos, "Variable '%s' no definida", name)
 }
@@ -100,6 +123,9 @@ func incompatible(pos token.Pos) diag.Diagnostic {
 }
 
 func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
+	if isReserved(s.Name) {
+		return one(reservedWord(s.Name, s.NamePos))
+	}
 	target, ok := table.Lookup(s.Name)
 	if !ok {
 		return one(undefined(s.Name, s.NamePos))
@@ -108,8 +134,8 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 	// so one mistake does not cause more on the following lines.
 	defer func() { table.assigned[s.Name] = true }()
 
-	// A single literal or variable must have exactly the target type: there
-	// is no conversion from Entero to Real (quirk R10 in the spec, kept).
+	// A single literal or variable must have the target type, except that an
+	// Entero can be stored in a Real (quirk R10 in the spec, fixed).
 	var valueType ast.Type
 	switch v := s.Value.(type) {
 	case *ast.IntLit:
@@ -121,6 +147,9 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 	case *ast.BoolLit:
 		valueType = ast.TypeBool
 	case *ast.Ident:
+		if isReserved(v.Name) {
+			return one(reservedWord(v.Name, v.Pos))
+		}
 		typ, ok := table.Lookup(v.Name)
 		if !ok {
 			return one(undefined(v.Name, v.Pos))
@@ -133,7 +162,7 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 		return checkOperation(s, target, table)
 	}
 
-	if valueType != target {
+	if valueType != target && !(valueType == ast.TypeInt && target == ast.TypeReal) {
 		return one(incompatible(s.ValuePos))
 	}
 	return nil
@@ -142,6 +171,9 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []diag.Diagnostic {
 	if text := firstText(s.Value); text != nil {
 		return one(diag.Errorf(text.Pos, "No se puede usar Texto en operaciones matemáticas"))
+	}
+	if b := firstBool(s.Value); b != nil {
+		return one(diag.Errorf(b.Pos, "No se puede usar Logico en operaciones matemáticas"))
 	}
 
 	var diags []diag.Diagnostic
@@ -154,6 +186,8 @@ func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []di
 		case *ast.Ident:
 			typ, ok := table.Lookup(v.Name)
 			switch {
+			case isReserved(v.Name):
+				diags = append(diags, reservedWord(v.Name, v.Pos))
 			case !ok:
 				diags = append(diags, undefined(v.Name, v.Pos))
 			case !typ.IsNumeric():
@@ -186,6 +220,17 @@ func firstText(e ast.Expr) *ast.TextLit {
 	ast.Walk(e, func(e ast.Expr) {
 		if t, ok := e.(*ast.TextLit); ok && found == nil {
 			found = t
+		}
+	})
+	return found
+}
+
+// firstBool returns the first verdadero or falso in e, in source order, or nil.
+func firstBool(e ast.Expr) *ast.BoolLit {
+	var found *ast.BoolLit
+	ast.Walk(e, func(e ast.Expr) {
+		if b, ok := e.(*ast.BoolLit); ok && found == nil {
+			found = b
 		}
 	})
 	return found

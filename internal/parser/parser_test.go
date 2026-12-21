@@ -109,7 +109,9 @@ func TestParseLine(t *testing.T) {
 		{"r = a * -b;", "(= r (* a (neg b)))"},
 		{"r = (5);", "(= r (paren int:5))"},
 		{`e = 1 + "a";`, `(= e (+ int:1 "a"))`},
-		{"x = verdadero + 1;", "(= x (+ verdadero int:1))"},
+		{"x = verdadero + 1;", "(= x (+ bool:true int:1))"},
+		{"ñame = 5;", "(= ñame int:5)"},
+		{"x = ñame + año;", "(= x (+ ñame año))"},
 	}
 
 	for _, tt := range tests {
@@ -177,10 +179,6 @@ func TestParseLineErrors(t *testing.T) {
 		{"x = 2 * * 3;", 9, "expected a value, found '*'"},
 		{"x = ;", 5, "expected a value, found ';'"},
 		{"x = 99999999999999999999;", 5, `integer out of range "99999999999999999999"`},
-
-		// Names that start with ñ (quirk R2)
-		{"ñame = 5;", 1, `invalid variable name "ñame"`},
-		{"x = ñame + 1;", 5, `invalid variable name "ñame"`},
 	}
 
 	for _, tt := range tests {

@@ -77,8 +77,7 @@ func TestCheck(t *testing.T) {
 			name: "literal or variable of another type",
 			lines: []string{
 				"e Entero;", "r Real;", "t Texto;", "l Logico;",
-				`e = "texto";`, "t = 5;", "l = 3.5;", "e = verdadero;", "r = e;",
-				"r = 10;", // no Entero to Real conversion (quirk R10)
+				`e = "texto";`, "t = 5;", "l = 3.5;", "e = verdadero;", "e = 2.5;",
 			},
 			want: []string{
 				"Error en línea 5, columna 5: Tipos incompatibles",
@@ -86,7 +85,6 @@ func TestCheck(t *testing.T) {
 				"Error en línea 7, columna 5: Tipos incompatibles",
 				"Error en línea 8, columna 5: Tipos incompatibles",
 				"Error en línea 9, columna 5: Tipos incompatibles",
-				"Error en línea 10, columna 5: Tipos incompatibles",
 			},
 		},
 		{
@@ -157,12 +155,29 @@ func TestCheck(t *testing.T) {
 			want:  []string{"Error en línea 2, columna 5: Tipos incompatibles"},
 		},
 		{
-			name: "verdadero and falso are not reserved (quirk R11, kept)",
+			name:  "an Entero can be stored in a Real (quirk R10, fixed)",
+			lines: []string{"r Real;", "e Entero;", "r = 10;", "e = 3;", "r = e;"},
+			want:  nil,
+		},
+		{
+			name: "reserved words cannot be variable names (quirk R11, fixed)",
 			lines: []string{
-				"verdadero Entero;", "Mensaje Entero;", "x Logico;",
-				"verdadero = 3;", "x = verdadero;",
+				"verdadero Entero;", "Mensaje Real;", "Entero Texto;", "x Logico;",
+				"falso = 3;", "x = Captura.Logico();", "Mensaje.Texto(Texto);", "x = Real;",
 			},
-			want: nil,
+			want: []string{
+				"Error en línea 1, columna 1: 'verdadero' es una palabra reservada",
+				"Error en línea 2, columna 1: 'Mensaje' es una palabra reservada",
+				"Error en línea 3, columna 1: 'Entero' es una palabra reservada",
+				"Error en línea 5, columna 1: 'falso' es una palabra reservada",
+				"Error en línea 7, columna 15: 'Texto' es una palabra reservada",
+				"Error en línea 8, columna 5: 'Real' es una palabra reservada",
+			},
+		},
+		{
+			name:  "verdadero and falso cannot be used in operations",
+			lines: []string{"e Entero;", "e = 1 + falso;"},
+			want:  []string{"Error en línea 2, columna 9: No se puede usar Logico en operaciones matemáticas"},
 		},
 	}
 

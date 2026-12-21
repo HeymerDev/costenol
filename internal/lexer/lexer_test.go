@@ -75,9 +75,9 @@ func TestTokenize(t *testing.T) {
 			want: "identifier(ñame)@1 identifier(Entero)@6 ';'(;)@12",
 		},
 		{
-			name: "ñ in the middle splits the identifier (quirk R2)",
-			src:  "año",
-			want: "identifier(a)@1 identifier(ño)@2",
+			name: "ñ in any position (quirk R2, fixed)",
+			src:  "año Ñandu2",
+			want: "identifier(año)@1 identifier(Ñandu2)@5",
 		},
 		{
 			name: "columns count characters, not bytes",
