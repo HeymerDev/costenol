@@ -1,2 +1,2 @@
-valor: null
---- exit code: 0
+Error en línea 2, columna 26: La variable 'x' no tiene valor
+--- exit code: 1

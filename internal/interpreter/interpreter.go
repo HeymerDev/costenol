@@ -3,46 +3,61 @@ package interpreter
 
 import (
 	"bufio"
+	"errors"
+	"fmt"
 	"io"
-	"math"
 	"strings"
 
 	"github.com/HeymerDev/costenol/v2/internal/ast"
 	"github.com/HeymerDev/costenol/v2/internal/compiler"
+	"github.com/HeymerDev/costenol/v2/internal/diag"
 	"github.com/HeymerDev/costenol/v2/internal/token"
 )
 
-// Value is a runtime value: nil (declared but never assigned), float64
-// (Entero and Real), string (Texto) or bool (Logico).
-//
-// Entero and Real share float64 to keep the original division (quirk R1)
-// and number format (quirk R5). If R1 is fixed, Entero should become int64.
+// Value is a runtime value: int64 (Entero), float64 (Real), string (Texto)
+// or bool (Logico). The checker guarantees every variable has a value before
+// it is used.
 type Value any
 
 // Prompt is printed before reading a value for Captura.
 const Prompt = "> "
 
+// RuntimeError is an error that stops a running program, such as a
+// division by zero. Its text has the same format as a compile error.
+type RuntimeError struct {
+	Pos token.Pos
+	Msg string
+}
+
+func (e *RuntimeError) Error() string { return diag.Errorf(e.Pos, "%s", e.Msg).String() }
+
 // Interpreter holds the variables and the program's input and output.
 type Interpreter struct {
-	vars map[string]Value
-	in   *bufio.Reader
-	out  *bufio.Writer
+	vars  map[string]Value
+	types map[string]ast.Type
+	in    *bufio.Reader
+	out   *bufio.Writer
 }
 
 // New returns an interpreter that reads captures from in and prints to out.
 func New(in io.Reader, out io.Writer) *Interpreter {
 	return &Interpreter{
-		vars: map[string]Value{},
-		in:   bufio.NewReader(in),
-		out:  bufio.NewWriter(out),
+		vars:  map[string]Value{},
+		types: map[string]ast.Type{},
+		in:    bufio.NewReader(in),
+		out:   bufio.NewWriter(out),
 	}
 }
 
-// Run executes the statements in order. It only fails when writing the
-// output fails.
+// Run executes the statements in order. It returns a *RuntimeError when the
+// program stops with an error, or the error of the output writer. What was
+// printed before the error is always written.
 func (it *Interpreter) Run(prog *compiler.Program) error {
 	for _, stmt := range prog.Stmts {
 		if err := it.exec(stmt); err != nil {
+			if flushErr := it.out.Flush(); flushErr != nil {
+				return flushErr
+			}
 			return err
 		}
 	}
@@ -52,15 +67,14 @@ func (it *Interpreter) Run(prog *compiler.Program) error {
 func (it *Interpreter) exec(stmt ast.Stmt) error {
 	switch s := stmt.(type) {
 	case *ast.Declaration:
-		it.vars[s.Name] = nil
+		it.types[s.Name] = s.Type
 
 	case *ast.Capture:
-		it.out.WriteString(Prompt)
-		// Show the prompt before waiting for the user.
-		if err := it.out.Flush(); err != nil {
+		v, err := it.capture(s)
+		if err != nil {
 			return err
 		}
-		it.vars[s.Name] = convertInput(it.readLine(), s.Type)
+		it.vars[s.Name] = v
 
 	case *ast.Print:
 		var b strings.Builder
@@ -77,101 +91,163 @@ func (it *Interpreter) exec(stmt ast.Stmt) error {
 		}
 
 	case *ast.Assignment:
-		it.vars[s.Name] = it.eval(s.Value)
+		v, err := it.eval(s.Value)
+		if err != nil {
+			return err
+		}
+		// An operation with only Enteros stored in a Real becomes a Real.
+		if n, ok := v.(int64); ok && it.types[s.Name] == ast.TypeReal {
+			v = float64(n)
+		}
+		it.vars[s.Name] = v
 	}
 	return nil
 }
 
-// readLine returns the next input line without its line ending, or "" at
-// the end of the input.
-func (it *Interpreter) readLine() string {
-	line, _ := it.in.ReadString('\n')
-	line = strings.TrimSuffix(line, "\n")
-	return strings.TrimSuffix(line, "\r")
-}
-
-func convertInput(text string, typ ast.Type) Value {
-	switch typ {
-	case ast.TypeInt:
-		return parseInt(text)
-	case ast.TypeReal:
-		return parseFloat(text)
-	case ast.TypeBool:
-		return text == "verdadero"
+// capture asks for a value until the user writes a valid one for the type
+// (quirk R7 in the spec, fixed: invalid numbers used to become NaN).
+func (it *Interpreter) capture(s *ast.Capture) (Value, error) {
+	for {
+		it.out.WriteString(Prompt)
+		// Show the prompt before waiting for the user.
+		if err := it.out.Flush(); err != nil {
+			return nil, err
+		}
+		line, ok := it.readLine()
+		if !ok {
+			return nil, &RuntimeError{Pos: s.NamePos, Msg: "No hay más datos para capturar"}
+		}
+		if v, valid := parseInput(line, s.Type); valid {
+			return v, nil
+		}
+		fmt.Fprintf(it.out, "Debes escribir un %s\n", inputName(s.Type))
 	}
-	return text
 }
 
-func (it *Interpreter) eval(e ast.Expr) Value {
+// readLine returns the next input line without its line ending. ok is false
+// when the input has ended.
+func (it *Interpreter) readLine() (line string, ok bool) {
+	line, err := it.in.ReadString('\n')
+	if err != nil && (!errors.Is(err, io.EOF) || line == "") {
+		return "", false
+	}
+	line = strings.TrimSuffix(line, "\n")
+	return strings.TrimSuffix(line, "\r"), true
+}
+
+func (it *Interpreter) eval(e ast.Expr) (Value, error) {
 	switch n := e.(type) {
 	case *ast.TextLit:
-		return n.Value
+		return n.Value, nil
 	case *ast.BoolLit:
-		return n.Value
+		return n.Value, nil
 	case *ast.Ident:
-		return it.vars[n.Name]
+		return it.vars[n.Name], nil
 	}
 	return it.number(e)
 }
 
 // number evaluates an arithmetic expression. The checker guarantees that it
-// only contains numeric values.
-func (it *Interpreter) number(e ast.Expr) float64 {
+// only contains Enteros and Reals. An operation between two Enteros gives an
+// Entero, division included (quirk R1 in the spec, fixed); any Real makes
+// the result a Real.
+func (it *Interpreter) number(e ast.Expr) (Value, error) {
 	switch n := e.(type) {
 	case *ast.IntLit:
-		return n.Value
+		return n.Value, nil
 	case *ast.RealLit:
-		return n.Value
+		return n.Value, nil
 	case *ast.Ident:
-		return toNumber(it.vars[n.Name])
+		return it.vars[n.Name], nil
 	case *ast.Paren:
 		return it.number(n.X)
 	case *ast.Unary:
-		return -it.number(n.X)
-	case *ast.Binary:
-		x, y := it.number(n.X), it.number(n.Y)
-		switch n.Op {
-		case token.Plus:
-			return x + y
-		case token.Minus:
-			return x - y
-		case token.Star:
-			return x * y
-		case token.Slash:
-			return x / y // 1/0 is Infinity and 0/0 is NaN, as in JavaScript
+		x, err := it.number(n.X)
+		if err != nil {
+			return nil, err
 		}
+		if i, ok := x.(int64); ok {
+			return -i, nil
+		}
+		return -toFloat(x), nil
+	case *ast.Binary:
+		x, err := it.number(n.X)
+		if err != nil {
+			return nil, err
+		}
+		y, err := it.number(n.Y)
+		if err != nil {
+			return nil, err
+		}
+		return arithmetic(n, x, y)
 	}
-	return math.NaN()
+	return nil, fmt.Errorf("interpreter: unexpected expression %T", e)
 }
 
-// toNumber converts like JavaScript: a variable without a value counts as 0.
-func toNumber(v Value) float64 {
+func arithmetic(n *ast.Binary, x, y Value) (Value, error) {
+	xi, xInt := x.(int64)
+	yi, yInt := y.(int64)
+	if xInt && yInt {
+		switch n.Op {
+		case token.Plus:
+			return xi + yi, nil
+		case token.Minus:
+			return xi - yi, nil
+		case token.Star:
+			return xi * yi, nil
+		case token.Slash:
+			if yi == 0 {
+				return nil, divisionByZero(n)
+			}
+			return xi / yi, nil // truncates toward zero: 5 / 2 is 2
+		}
+	}
+
+	xf, yf := toFloat(x), toFloat(y)
+	switch n.Op {
+	case token.Plus:
+		return xf + yf, nil
+	case token.Minus:
+		return xf - yf, nil
+	case token.Star:
+		return xf * yf, nil
+	case token.Slash:
+		if yf == 0 {
+			return nil, divisionByZero(n)
+		}
+		return xf / yf, nil
+	}
+	return nil, fmt.Errorf("interpreter: unexpected operator %s", n.Op)
+}
+
+// divisionByZero stops the program (quirk R5 in the spec, fixed: it used to
+// give Infinity or NaN).
+func divisionByZero(n *ast.Binary) error {
+	return &RuntimeError{Pos: n.OpPos, Msg: "División por cero"}
+}
+
+func toFloat(v Value) float64 {
 	switch v := v.(type) {
+	case int64:
+		return float64(v)
 	case float64:
 		return v
-	case bool:
-		if v {
-			return 1
-		}
-		return 0
-	case nil:
-		return 0
 	}
-	return math.NaN()
+	return 0
 }
 
 // Format returns the text Mensaje.Texto prints for a value.
 func Format(v Value) string {
 	switch v := v.(type) {
-	case nil:
-		return "null" // quirk R4, kept
 	case bool:
 		if v {
 			return "verdadero"
 		}
 		return "falso"
+	case int64:
+		return formatInt(v)
 	case float64:
-		return formatNumber(v)
+		return formatReal(v)
 	case string:
 		return v
 	}

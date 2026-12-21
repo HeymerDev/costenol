@@ -85,7 +85,7 @@ type Expr interface {
 }
 
 // IntLit is an integer literal such as 42.
-type IntLit struct{ Value float64 }
+type IntLit struct{ Value int64 }
 
 // RealLit is a real literal such as 3.14.
 type RealLit struct{ Value float64 }
@@ -115,8 +115,9 @@ type Unary struct {
 
 // Binary is X Op Y, with Op one of token.Plus, Minus, Star or Slash.
 type Binary struct {
-	Op   token.Kind
-	X, Y Expr
+	Op    token.Kind
+	OpPos token.Pos
+	X, Y  Expr
 }
 
 // Paren is an expression between parentheses.

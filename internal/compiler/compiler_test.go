@@ -79,6 +79,16 @@ func TestCompileReportsEveryErrorInLineOrder(t *testing.T) {
 	}
 }
 
+func TestSyntaxErrorInAnAssignmentDoesNotCascade(t *testing.T) {
+	// Line 2 cannot be parsed, but it clearly assigns x, so line 3 must not
+	// also report that x has no value.
+	_, diags := Compile("x Entero;\nx = 2 % 3;\nMensaje.Texto(x);")
+	want := []string{"Error sintáctico en línea 2, columna 7"}
+	if got := messages(diags); !reflect.DeepEqual(got, want) {
+		t.Errorf("diagnostics:\n got: %q\nwant: %q", got, want)
+	}
+}
+
 func TestCompileKeepsSyntaxErrorPosition(t *testing.T) {
 	_, diags := Compile("x Entero;\nx = 1 +;")
 	if len(diags) != 1 {

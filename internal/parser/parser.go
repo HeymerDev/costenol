@@ -261,7 +261,7 @@ func (p *parser) parseBinary(operand func() (ast.Expr, error), ops ...token.Kind
 		if err != nil {
 			return nil, err
 		}
-		x = &ast.Binary{Op: t.Kind, X: x, Y: y}
+		x = &ast.Binary{Op: t.Kind, OpPos: t.Pos, X: x, Y: y}
 	}
 }
 
@@ -301,15 +301,20 @@ func (p *parser) parsePrimary() (ast.Expr, error) {
 	}
 
 	switch t.Kind {
-	case token.Int, token.Real:
+	case token.Int:
+		v, err := strconv.ParseInt(t.Lit, 10, 64)
+		if err != nil {
+			return nil, p.errorf("integer out of range %q", t.Lit)
+		}
+		p.pos++
+		return &ast.IntLit{Value: v}, nil
+
+	case token.Real:
 		v, err := strconv.ParseFloat(t.Lit, 64)
 		if err != nil {
 			return nil, p.errorf("invalid number %q", t.Lit)
 		}
 		p.pos++
-		if t.Kind == token.Int {
-			return &ast.IntLit{Value: v}, nil
-		}
 		return &ast.RealLit{Value: v}, nil
 
 	case token.Text:

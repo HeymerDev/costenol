@@ -62,19 +62,24 @@ func TestRun(t *testing.T) {
 			want: "11\n",
 		},
 		{
-			name: "division keeps decimals (quirk R1) and divides by zero like JavaScript",
-			src:  lines("x Entero;", "y Entero;", "z Entero;", "x = 5 / 2;", "y = 1 / 0;", "z = 0 / 0;", `Mensaje.Texto(x, " ", y, " ", z);`),
-			want: "2.5 Infinity NaN\n",
+			name: "dividing two Enteros truncates toward zero (quirk R1, fixed)",
+			src:  lines("x Entero;", "y Entero;", "x = 5 / 2;", "y = -7 / 2;", `Mensaje.Texto(x, " ", y);`),
+			want: "2 -3\n",
 		},
 		{
-			name: "real numbers use the JavaScript format (quirk R5)",
+			name: "a Real on either side gives a Real",
+			src:  lines("r Real;", "e Entero;", "e = 5;", "r = e / 2.0;", "Mensaje.Texto(r);", "r = 2.5 * 2;", "Mensaje.Texto(r);"),
+			want: "2.5\n5.0\n",
+		},
+		{
+			name: "an Entero operation stored in a Real becomes a Real",
+			src:  lines("r Real;", "r = 7 / 2;", "Mensaje.Texto(r);"),
+			want: "3.0\n",
+		},
+		{
+			name: "Reals always show decimals (quirk R5, fixed)",
 			src:  lines("x Real;", "x = 0.1 + 0.2;", "Mensaje.Texto(x);", "x = 10.0;", "Mensaje.Texto(x);"),
-			want: "0.30000000000000004\n10\n",
-		},
-		{
-			name: "a variable without a value prints null and counts as 0 (quirk R4)",
-			src:  lines("x Entero;", "y Entero;", "Mensaje.Texto(x);", "y = x + 1;", "Mensaje.Texto(y);"),
-			want: "null\n1\n",
+			want: "0.30000000000000004\n10.0\n",
 		},
 		{
 			name:  "captures of every type",
@@ -89,16 +94,16 @@ func TestRun(t *testing.T) {
 			want:  "> [hola]\n",
 		},
 		{
-			name:  "invalid captured numbers and booleans (quirk R7)",
-			src:   lines("x Entero;", "y Entero;", "l Logico;", "x = Captura.Entero();", "y = Captura.Entero();", "l = Captura.Logico();", `Mensaje.Texto(x, " ", y, " ", l);`),
-			input: "abc\n12abc\nsi\n",
-			want:  "> > > NaN 12 falso\n",
+			name:  "invalid captured numbers are asked again (quirk R7, fixed)",
+			src:   lines("x Entero;", "r Real;", "l Logico;", "x = Captura.Entero();", "r = Captura.Real();", "l = Captura.Logico();", `Mensaje.Texto(x, " ", r, " ", l);`),
+			input: "abc\n12abc\n7\n2,5\n2.5\nsi\n",
+			want:  "> Debes escribir un Entero\n> Debes escribir un Entero\n> > Debes escribir un Real\n> > 7 2.5 falso\n",
 		},
 		{
-			name:  "missing input reads an empty line",
-			src:   lines("t Texto;", "e Entero;", "t = Captura.Texto();", "e = Captura.Entero();", `Mensaje.Texto("[", t, "] ", e);`),
-			input: "",
-			want:  "> > [] NaN\n",
+			name:  "an empty line is a valid Texto",
+			src:   lines("t Texto;", "t = Captura.Texto();", `Mensaje.Texto("[", t, "]");`),
+			input: "\n",
+			want:  "> []\n",
 		},
 		{
 			name: "messages and prompts keep their order",
@@ -114,6 +119,57 @@ func TestRun(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := run(t, tt.src, tt.input); got != tt.want {
 				t.Errorf("output:\n got: %q\nwant: %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRuntimeErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		src     string
+		input   string
+		wantOut string
+		wantErr string
+	}{
+		{
+			name:    "Entero division by zero (quirk R5, fixed)",
+			src:     lines("x Entero;", "x = 0;", `Mensaje.Texto("antes");`, "x = 10 / x;", `Mensaje.Texto("después");`),
+			wantOut: "antes\n",
+			wantErr: "Error en línea 4, columna 8: División por cero",
+		},
+		{
+			name:    "Real division by zero",
+			src:     lines("r Real;", "r = (1.5 + 2) / 0.0;"),
+			wantErr: "Error en línea 2, columna 15: División por cero",
+		},
+		{
+			name:    "the input ends before a capture",
+			src:     lines("e Entero;", "e = Captura.Entero();"),
+			input:   "abc\n",
+			wantOut: "> Debes escribir un Entero\n> ",
+			wantErr: "Error en línea 2, columna 1: No hay más datos para capturar",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			prog, diags := compiler.Compile(tt.src)
+			if len(diags) > 0 {
+				t.Fatalf("compile errors: %v", diags)
+			}
+			var out strings.Builder
+			err := New(strings.NewReader(tt.input), &out).Run(prog)
+
+			var runtimeErr *RuntimeError
+			if !errors.As(err, &runtimeErr) {
+				t.Fatalf("Run error = %v, want a *RuntimeError", err)
+			}
+			if runtimeErr.Error() != tt.wantErr {
+				t.Errorf("error = %q, want %q", runtimeErr.Error(), tt.wantErr)
+			}
+			if out.String() != tt.wantOut {
+				t.Errorf("output before the error = %q, want %q", out.String(), tt.wantOut)
 			}
 		})
 	}
@@ -157,10 +213,10 @@ func TestFormat(t *testing.T) {
 		in   Value
 		want string
 	}{
-		{nil, "null"},
 		{true, "verdadero"},
 		{false, "falso"},
-		{float64(7), "7"},
+		{int64(7), "7"},
+		{float64(7), "7.0"},
 		{"texto", "texto"},
 	}
 	for _, tt := range tests {

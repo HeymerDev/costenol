@@ -114,14 +114,14 @@ func TestCheck(t *testing.T) {
 		},
 		{
 			name:  "an operation with a Real does not fit in an Entero (quirk R8, fixed)",
-			lines: []string{"r Real;", "e Entero;", "e = r * 3;", "e = 2 * 1.5;"},
+			lines: []string{"r Real;", "e Entero;", "r = 1.5;", "e = r * 3;", "e = 2 * 1.5;"},
 			want: []string{
-				"Error en línea 3, columna 5: Tipos incompatibles",
 				"Error en línea 4, columna 5: Tipos incompatibles",
+				"Error en línea 5, columna 5: Tipos incompatibles",
 			},
 		},
 		{
-			name:  "dividing two Enteros is still allowed (quirk R1, kept)",
+			name:  "dividing two Enteros gives an Entero (quirk R1, fixed)",
 			lines: []string{"x Entero;", "x = 5 / 2;"},
 			want:  nil,
 		},
@@ -129,6 +129,32 @@ func TestCheck(t *testing.T) {
 			name:  "a parenthesized literal is an operation",
 			lines: []string{"r Real;", "r = (5);"},
 			want:  nil,
+		},
+		{
+			name: "a variable without a value cannot be used (quirk R4, fixed)",
+			lines: []string{
+				"x Entero;", "y Entero;", "t Texto;",
+				"Mensaje.Texto(x);", "y = x;", "y = x + 1;", "x = x * 2;", `Mensaje.Texto("t: ", t);`,
+			},
+			want: []string{
+				"Error en línea 4, columna 15: La variable 'x' no tiene valor",
+				"Error en línea 5, columna 5: La variable 'x' no tiene valor",
+				"Error en línea 6, columna 5: La variable 'x' no tiene valor",
+				"Error en línea 7, columna 5: La variable 'x' no tiene valor",
+				"Error en línea 8, columna 22: La variable 't' no tiene valor",
+			},
+		},
+		{
+			name: "assignments and captures give a value",
+			lines: []string{
+				"x Entero;", "y Entero;", "x = 1;", "y = Captura.Entero();", "x = x + y;", "Mensaje.Texto(x, y);",
+			},
+			want: nil,
+		},
+		{
+			name:  "an assignment with an error still gives a value, to avoid more errors",
+			lines: []string{"x Entero;", `x = "uno";`, "Mensaje.Texto(x);"},
+			want:  []string{"Error en línea 2, columna 5: Tipos incompatibles"},
 		},
 		{
 			name: "verdadero and falso are not reserved (quirk R11, kept)",
@@ -155,7 +181,7 @@ func TestCheckPointsAtTheOffendingName(t *testing.T) {
 	stmt, _ := parser.ParseLine(toks)
 	Check(stmt, table)
 
-	toks, _ = lexer.Tokenize(2, "x = x + falta;")
+	toks, _ = lexer.Tokenize(2, "x = 1 + falta;")
 	stmt, _ = parser.ParseLine(toks)
 	diags := Check(stmt, table)
 

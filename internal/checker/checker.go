@@ -8,15 +8,29 @@ import (
 	"github.com/HeymerDev/costenol/v2/internal/token"
 )
 
-// SymbolTable holds the type of every declared variable. There is a single
-// global scope.
+// SymbolTable holds the type of every declared variable and whether it has
+// received a value yet. There is a single global scope.
 type SymbolTable struct {
-	types map[string]ast.Type
+	types    map[string]ast.Type
+	assigned map[string]bool
 }
 
 // NewSymbolTable returns an empty table.
 func NewSymbolTable() *SymbolTable {
-	return &SymbolTable{types: map[string]ast.Type{}}
+	return &SymbolTable{types: map[string]ast.Type{}, assigned: map[string]bool{}}
+}
+
+// HasValue reports whether a variable has been assigned or captured.
+// Programs run top to bottom without jumps, so this is known at compile time.
+func (t *SymbolTable) HasValue(name string) bool { return t.assigned[name] }
+
+// AssumeValue marks a variable as having a value. The compiler uses it for
+// an assignment line it could not parse, so later lines do not report
+// "no tiene valor" as a side effect of that syntax error.
+func (t *SymbolTable) AssumeValue(name string) {
+	if _, ok := t.types[name]; ok {
+		t.assigned[name] = true
+	}
 }
 
 // Lookup returns the type of a declared variable.
@@ -42,16 +56,23 @@ func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
 		if !ok {
 			return one(undefined(s.Name, s.NamePos))
 		}
+		table.assigned[s.Name] = true
 		if typ != s.Type {
 			return one(diag.Errorf(s.TypePos, "La captura no corresponde al tipo '%s'", typ))
 		}
 		return nil
 
 	case *ast.Print:
-		// Only the first undefined variable is reported, like the original CLI.
+		// Only the first problem is reported, like the original CLI.
 		for _, arg := range s.Args {
-			if _, ok := table.Lookup(arg.Value); arg.IsVar && !ok {
+			if !arg.IsVar {
+				continue
+			}
+			if _, ok := table.Lookup(arg.Value); !ok {
 				return one(undefined(arg.Value, arg.Pos))
+			}
+			if !table.HasValue(arg.Value) {
+				return one(noValue(arg.Value, arg.Pos))
 			}
 		}
 		return nil
@@ -68,6 +89,12 @@ func undefined(name string, pos token.Pos) diag.Diagnostic {
 	return diag.Errorf(pos, "Variable '%s' no definida", name)
 }
 
+// noValue reports a variable used before it was assigned or captured
+// (quirk R4 in the spec, fixed: it used to print null).
+func noValue(name string, pos token.Pos) diag.Diagnostic {
+	return diag.Errorf(pos, "La variable '%s' no tiene valor", name)
+}
+
 func incompatible(pos token.Pos) diag.Diagnostic {
 	return diag.Errorf(pos, "Tipos incompatibles")
 }
@@ -77,6 +104,9 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 	if !ok {
 		return one(undefined(s.Name, s.NamePos))
 	}
+	// The target has a value after this line, even if the line has errors,
+	// so one mistake does not cause more on the following lines.
+	defer func() { table.assigned[s.Name] = true }()
 
 	// A single literal or variable must have exactly the target type: there
 	// is no conversion from Entero to Real (quirk R10 in the spec, kept).
@@ -94,6 +124,9 @@ func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
 		typ, ok := table.Lookup(v.Name)
 		if !ok {
 			return one(undefined(v.Name, v.Pos))
+		}
+		if !table.HasValue(v.Name) {
+			return one(noValue(v.Name, v.Pos))
 		}
 		valueType = typ
 	default:
@@ -125,7 +158,10 @@ func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []di
 				diags = append(diags, undefined(v.Name, v.Pos))
 			case !typ.IsNumeric():
 				diags = append(diags, diag.Errorf(v.Pos, "Variable '%s' incompatible en operación matemática", v.Name))
-			case typ == ast.TypeReal:
+			case !table.HasValue(v.Name):
+				diags = append(diags, noValue(v.Name, v.Pos))
+			}
+			if typ == ast.TypeReal {
 				usesReal = true
 			}
 		}
@@ -136,8 +172,8 @@ func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []di
 		diags = append(diags, diag.Errorf(s.ValuePos, "No se puede asignar operación matemática a '%s'", target))
 	case target == ast.TypeInt && usesReal && len(diags) == 0:
 		// An operation with a Real gives a Real, which does not fit in an
-		// Entero (quirk R8 in the spec, fixed). Dividing two Enteros still
-		// gives decimals (quirk R1, kept).
+		// Entero (quirk R8 in the spec, fixed). An operation with only
+		// Enteros gives an Entero, division included (quirk R1, fixed).
 		diags = append(diags, incompatible(s.ValuePos))
 	}
 
