@@ -1,2 +1,6 @@
 precio Real;
+cantidad Entero;
 precio = 10;
+cantidad = 3;
+precio = cantidad;
+Mensaje.Texto(precio);

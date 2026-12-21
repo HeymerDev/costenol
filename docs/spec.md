@@ -46,10 +46,12 @@ Dentro de una línea, los espacios entre elementos no importan: `x  Entero ;` es
 
 ### Identificadores (nombres de variable)
 
-- Patrón: `[a-zA-ZñÑ][a-zA-Z0-9]*`. Distinguen mayúsculas de minúsculas.
-- No admiten `_`, ni tildes, ni `ñ` después de la primera letra: `año` se lee como dos nombres, `a` y `ño`, y la línea da error sintáctico.
-- Un nombre que empieza con `ñ` solo es válido al declararlo y como argumento de `Mensaje.Texto`. Como destino de una asignación o captura, o dentro de una operación, es error sintáctico (rareza R2).
-- No hay palabras reservadas: se puede declarar una variable llamada `verdadero` o `Mensaje` (rareza R11).
+- Patrón: `[a-zA-ZñÑ][a-zA-Z0-9ñÑ]*`: letras sin tilde, `ñ` y dígitos, sin empezar por un dígito. Por ejemplo `año`, `ñame`, `num1` (rareza R2). Distinguen mayúsculas de minúsculas.
+- No admiten `_` ni letras con tilde: `canción` es error sintáctico.
+
+### Palabras reservadas
+
+`verdadero`, `falso`, `Mensaje`, `Captura`, `Entero`, `Real`, `Texto` y `Logico` no se pueden usar como nombre de variable. Hacerlo es `Error en línea N, columna C: 'verdadero' es una palabra reservada` (rareza R11).
 
 ### Tipos
 
@@ -154,10 +156,11 @@ Los operadores binarios asocian a la izquierda: `a - b - c` es `(a - b) - c`.
 **Validación**, en este orden:
 
 1. La variable destino debe estar declarada; si no, `Variable 'x' no definida` y no se revisa nada más.
-2. Si la expresión es **un literal solo**, su tipo debe ser igual al del destino. Si no, `Tipos incompatibles`. No hay conversión automática: `precio = 10;` con `precio Real` es error (rareza R10).
-3. Si es **una variable sola**, debe estar declarada, tener valor y ser del mismo tipo que el destino. `r = e;` con `r Real` y `e Entero` es error.
+2. Si la expresión es **un literal solo**, su tipo debe ser igual al del destino, con una excepción: un Entero se puede guardar en un Real y se convierte (`precio = 10;` con `precio Real` guarda `10.0`, rareza R10). Al revés no: un Real en un Entero es `Tipos incompatibles`.
+3. Si es **una variable sola**, debe estar declarada, tener valor y ser del mismo tipo que el destino, con la misma excepción: una variable Entero se puede guardar en un Real. `r = e;` con `r Real` y `e Entero` es error.
 4. En cualquier otro caso es una **operación matemática**. Un literal entre paréntesis, como `(5)`, también cuenta como operación.
    - Si contiene un texto entre comillas: `No se puede usar Texto en operaciones matemáticas`, y no se sigue revisando.
+   - Si contiene `verdadero` o `falso`: `No se puede usar Logico en operaciones matemáticas`, y no se sigue revisando.
    - Por cada variable, en el orden del código:
      - si no está declarada: `Variable 'x' no definida`;
      - si es Texto o Logico: `Variable 'x' incompatible en operación matemática`;
@@ -189,8 +192,10 @@ Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`
 | `Error en línea N, columna C: Variable 'x' no definida` | Uso de una variable no declarada (captura, mensaje, asignación u operación) | A esa variable |
 | `Error en línea N, columna C: La variable 'x' no tiene valor` | Uso de una variable declarada a la que todavía no se le asignó ni capturó nada | A esa variable |
 | `Error en línea N, columna C: La captura no corresponde al tipo 'T'` | `Captura.X()` distinto del tipo T de la variable | Al tipo dentro de `Captura.X()` |
-| `Error en línea N, columna C: Tipos incompatibles` | Literal, variable u operación con Real asignados a un destino de otro tipo | Al comienzo del valor asignado |
+| `Error en línea N, columna C: Tipos incompatibles` | Literal, variable u operación de otro tipo asignados al destino (salvo un Entero en un Real) | Al comienzo del valor asignado |
 | `Error en línea N, columna C: No se puede usar Texto en operaciones matemáticas` | Texto entre comillas dentro de una operación | Al primer texto de la operación |
+| `Error en línea N, columna C: No se puede usar Logico en operaciones matemáticas` | `verdadero` o `falso` dentro de una operación | Al primero de ellos |
+| `Error en línea N, columna C: 'x' es una palabra reservada` | Una palabra reservada usada como nombre de variable | A esa palabra |
 | `Error en línea N, columna C: Variable 'x' incompatible en operación matemática` | Variable Texto o Logico dentro de una operación | A esa variable |
 | `Error en línea N, columna C: No se puede asignar operación matemática a 'T'` | Operación asignada a una variable Texto o Logico | Al comienzo de la operación |
 
@@ -222,24 +227,24 @@ Estos errores aparecen al ejecutar, después de lo que el programa alcanzó a im
 
 Cada fila es un comportamiento heredado del CLI en JavaScript que probablemente no es intencional.
 
-- **mantenida**: la versión en Go lo conserva, por ahora. Son decisiones de diseño del lenguaje pendientes; para cambiar una, se modifica el código y el `.expected` de su caso.
+- **mantenida**: se decidió conservarla.
 - **corregida**: la versión en Go ya se comporta distinto que el CLI en JavaScript.
 
-| # | Caso | Comportamiento heredado | Corrección posible | Estado |
-|---|---|---|---|---|
-| R1 | `30` | `x Entero; x = 5 / 2;` guardaba `2.5` | | **corregida**: da `2` |
-| R2 | `31` | `ñame Entero;` se acepta, pero `ñame = 5;` es error sintáctico | Permitir `ñ` en cualquier posición de cualquier nombre | mantenida |
-| R3 | `32` | `Mensaje.Texto("Hola, mundo");` era error porque se partía por la coma | | **corregida** |
-| R4 | `33` | Una variable declarada y nunca asignada se imprimía como `null` | | **corregida**: es error de compilación |
-| R5 | `34`, `40` | Números con formato de JavaScript: `10.0` → `10`, y dividir por cero daba `Infinity` o `NaN` | | **corregida**: un Real siempre muestra decimales y dividir por cero es un error |
-| R6 | `35` | Con variables `a` y `ab`, `r = a + ab;` hacía fallar el programa | | **corregida** |
-| R7 | `36` | `Captura.Entero()` con `abc` daba `NaN`; con `12abc` daba `12` | | **corregida**: vuelve a pedir el dato |
-| R8 | `42` | `e Entero; e = r * 3;` (con `r` Real) guardaba `4.5` en un Entero | | **corregida** |
-| R9 | `39` | `x  Entero;` y `y Entero ;` eran error por los espacios | | **corregida** |
-| R10 | `38` | `precio Real; precio = 10;` es `Tipos incompatibles` | Convertir automáticamente Entero a Real | mantenida |
-| R11 | `41` | Se puede declarar `verdadero Entero;`; luego `x = verdadero;` usa el literal, no la variable | Palabras reservadas: `verdadero`, `falso`, `Captura`, `Mensaje` y los tipos | mantenida |
-| R12 | `44` | `**`, `%` y `<` funcionaban por usar `eval` | | **corregida** |
-| R13 | `05` | Con entrada por tubería, el indicador `> ` no lleva salto de línea | Probablemente ninguna: es lo normal en un CLI | mantenida |
+| # | Caso | Comportamiento heredado | Estado |
+|---|---|---|---|
+| R1 | `30` | `x Entero; x = 5 / 2;` guardaba `2.5` | **corregida**: da `2` |
+| R2 | `31` | `ñame Entero;` se aceptaba, pero `ñame = 5;` y `año` eran error sintáctico | **corregida**: la `ñ` va en cualquier posición; las tildes siguen sin estar permitidas |
+| R3 | `32` | `Mensaje.Texto("Hola, mundo");` era error porque se partía por la coma | **corregida** |
+| R4 | `33` | Una variable declarada y nunca asignada se imprimía como `null` | **corregida**: es error de compilación |
+| R5 | `34`, `40` | Números con formato de JavaScript: `10.0` → `10`, y dividir por cero daba `Infinity` o `NaN` | **corregida**: un Real siempre muestra decimales y dividir por cero es un error |
+| R6 | `35` | Con variables `a` y `ab`, `r = a + ab;` hacía fallar el programa | **corregida** |
+| R7 | `36` | `Captura.Entero()` con `abc` daba `NaN`; con `12abc` daba `12` | **corregida**: vuelve a pedir el dato |
+| R8 | `42` | `e Entero; e = r * 3;` (con `r` Real) guardaba `4.5` en un Entero | **corregida** |
+| R9 | `39` | `x  Entero;` y `y Entero ;` eran error por los espacios | **corregida** |
+| R10 | `38` | `precio Real; precio = 10;` era `Tipos incompatibles` | **corregida**: un Entero se convierte a Real |
+| R11 | `41` | Se podía declarar `verdadero Entero;`, y luego `x = verdadero;` usaba el literal, no la variable | **corregida**: son palabras reservadas |
+| R12 | `44` | `**`, `%` y `<` funcionaban por usar `eval` | **corregida** |
+| R13 | `05` | Con entrada por tubería, el indicador `> ` no lleva salto de línea | mantenida: es lo normal en un CLI y no afecta el uso en la terminal |
 
 ## 8. Arquitectura
 
@@ -265,11 +270,10 @@ texto ──▶ lexer ──▶ tokens ──▶ parser ──▶ AST ──▶ 
 
 ## 9. Diferencias con el CLI en JavaScript
 
-Además de las rarezas corregidas (R1, R3, R4, R5, R6, R7, R8, R9 y R12), estas diferencias vienen de usar un parser en lugar de expresiones regulares. Ningún caso de prueba de la versión en JavaScript las cubría:
+Además de las rarezas corregidas (todas salvo R13), estas diferencias vienen de usar un parser en lugar de expresiones regulares. Ningún caso de prueba de la versión en JavaScript las cubría:
 
 - Los errores léxicos y sintácticos de una línea se detectan antes que los semánticos. Con `y` sin declarar, `y = "abc;` es `Error sintáctico` (antes era `Variable 'y' no definida`).
 - En `Mensaje.Texto`, un argumento que no es texto ni nombre de variable (por ejemplo `5`) es `Error sintáctico` (antes era `Variable '5' no definida`).
-- Un nombre que empieza con `ñ` dentro de una operación o como destino de una captura es `Error sintáctico`.
 - `x = Captura;` es `Error sintáctico`, igual que cualquier uso de `Captura` fuera de `x = Captura.Tipo();`.
 - Si el archivo no se puede leer, el CLI lo explica en la salida de error en lugar de fallar con un error de Node.
 - Existen `--help` y `--version`.

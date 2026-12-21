@@ -1,2 +1,4 @@
-verdadero
---- exit code: 0
+Error en línea 1, columna 1: 'verdadero' es una palabra reservada
+Error en línea 2, columna 1: 'Mensaje' es una palabra reservada
+Error en línea 4, columna 1: 'verdadero' es una palabra reservada
+--- exit code: 1

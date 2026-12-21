@@ -96,10 +96,11 @@ type TextLit struct {
 	Pos   token.Pos
 }
 
-// BoolLit is `verdadero` or `falso`. The parser only produces it when the
-// whole right-hand side is one of those words, because they are not reserved
-// (quirk R11 in the spec).
-type BoolLit struct{ Value bool }
+// BoolLit is `verdadero` or `falso`, which are reserved words.
+type BoolLit struct {
+	Value bool
+	Pos   token.Pos
+}
 
 // Ident is a variable reference.
 type Ident struct {
