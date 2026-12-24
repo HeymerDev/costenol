@@ -64,3 +64,13 @@ jobs:
 
       - name: Fuzz the compiler
         run: go test -run '^$' -fuzz=FuzzCompile -fuzztime=30s ./internal/compiler
+
+  vscode:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test
+        run: npm test
+        working-directory: editors/vscode
