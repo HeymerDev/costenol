@@ -22,7 +22,7 @@ func TestKindString(t *testing.T) {
 }
 
 func TestEveryKindHasAName(t *testing.T) {
-	for k := Illegal; k <= Slash; k++ {
+	for k := Illegal; k <= Not; k++ {
 		if kindNames[k] == "" {
 			t.Errorf("Kind(%d) has no name", int(k))
 		}

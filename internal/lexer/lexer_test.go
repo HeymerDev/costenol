@@ -85,6 +85,16 @@ func TestTokenize(t *testing.T) {
 			want: "text(ñandú)@1 identifier(x)@9",
 		},
 		{
+			name: "comparisons",
+			src:  "a==b!=c<d<=e>f>=1",
+			want: "identifier(a)@1 '=='(==)@2 identifier(b)@4 '!='(!=)@5 identifier(c)@7 '<'(<)@8 identifier(d)@9 '<='(<=)@10 identifier(e)@12 '>'(>)@13 identifier(f)@14 '>='(>=)@15 integer(1)@17",
+		},
+		{
+			name: "block",
+			src:  "} Sino {",
+			want: "'}'(})@1 identifier(Sino)@3 '{'({)@8",
+		},
+		{
 			name: "empty line",
 			src:  "",
 			want: "",
@@ -125,7 +135,7 @@ func TestTokenizeErrors(t *testing.T) {
 	}{
 		{"unterminated text", `t = "hola;`, 5, "unterminated text literal"},
 		{"percent is not an operator", "y = 7 % 3;", 7, `unexpected character '%'`},
-		{"less-than is not an operator", "z = 1 < 2;", 7, `unexpected character '<'`},
+		{"exclamation mark alone", "z = !a;", 5, `unexpected character '!'`},
 		{"accented letter", "canción Texto;", 6, `unexpected character 'ó'`},
 		{"underscore", "mi_var Entero;", 3, `unexpected character '_'`},
 	}

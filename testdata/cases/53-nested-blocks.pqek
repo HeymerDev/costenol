@@ -1,0 +1,18 @@
+x Entero;
+x = 7;
+Si (x > 5) {
+    doble Entero;
+    doble = x * 2;
+    Si (doble > 10) {
+        Mensaje.Texto("doble: ", doble);
+        Si (falso) {
+        } Sino {
+            Mensaje.Texto("bloque vacio antes");
+        }
+    }
+} Sino {
+    doble Texto;
+    doble = "otro tipo en otro bloque";
+    Mensaje.Texto(doble);
+}
+Mensaje.Texto("fin");

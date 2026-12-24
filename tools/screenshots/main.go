@@ -176,7 +176,7 @@ func tokenColor(toks []token.Token, i int) string {
 		return colorPunct
 	}
 	switch t.Lit {
-	case "Mensaje", "Captura":
+	case "Mensaje", "Captura", "Si", "Sino", "Y", "O", "No":
 		return colorKeyword
 	case "verdadero", "falso":
 		return colorBool

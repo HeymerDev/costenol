@@ -1,0 +1,10 @@
+Error en línea 3, columna 1: '}' sin un bloque que cerrar
+Error en línea 4, columna 1: Sino sin un Si antes
+Error sintáctico en línea 7, columna 9
+Error en línea 8, columna 9: Tipos incompatibles
+Error en línea 16, columna 3: Este Si ya tiene un Sino
+Error sintáctico en línea 19, columna 15
+Error sintáctico en línea 20, columna 7
+Error en línea 23, columna 13: Falta '}' para cerrar este bloque
+Error en línea 24, columna 17: Falta '}' para cerrar este bloque
+--- exit code: 1

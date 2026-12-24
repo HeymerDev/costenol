@@ -1,0 +1,25 @@
+x Entero;
+x = 1;
+}
+Sino {
+    x = 2;
+}
+Si (x > ) {
+    x = "a";
+} Sino {
+    x = 3;
+}
+Si (x == 1) {
+    x = 4;
+} Sino {
+    x = 5;
+} Sino {
+    x = 6;
+}
+Si (x == 1) { x = 7; }
+Si (x = 1) {
+    x = 8;
+}
+Si (x == 1) {
+    Si (x == 2) {
+        x = 9;

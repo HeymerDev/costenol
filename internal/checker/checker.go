@@ -8,91 +8,23 @@ import (
 	"github.com/HeymerDev/costenol/v2/internal/token"
 )
 
-// SymbolTable holds the type of every declared variable and whether it has
-// received a value yet. There is a single global scope.
-type SymbolTable struct {
-	types    map[string]ast.Type
-	assigned map[string]bool
-}
-
-// NewSymbolTable returns an empty table.
-func NewSymbolTable() *SymbolTable {
-	return &SymbolTable{types: map[string]ast.Type{}, assigned: map[string]bool{}}
-}
-
-// HasValue reports whether a variable has been assigned or captured.
-// Programs run top to bottom without jumps, so this is known at compile time.
-func (t *SymbolTable) HasValue(name string) bool { return t.assigned[name] }
-
-// AssumeValue marks a variable as having a value. The compiler uses it for
-// an assignment line it could not parse, so later lines do not report
-// "no tiene valor" as a side effect of that syntax error.
-func (t *SymbolTable) AssumeValue(name string) {
-	if _, ok := t.types[name]; ok {
-		t.assigned[name] = true
-	}
-}
-
-// Lookup returns the type of a declared variable.
-func (t *SymbolTable) Lookup(name string) (ast.Type, bool) {
-	typ, ok := t.types[name]
-	return typ, ok
-}
-
-// Check validates one statement and returns its diagnostics. A valid
-// declaration is added to the table, so statements must be checked in
-// source order.
+// Check validates one statement, with the blocks inside it, and returns its
+// diagnostics. It updates the table, so statements must be checked in source
+// order.
 func Check(s ast.Stmt, table *SymbolTable) []diag.Diagnostic {
-	switch s := s.(type) {
-	case *ast.Declaration:
-		if isReserved(s.Name) {
-			return one(reservedWord(s.Name, s.NamePos))
-		}
-		if _, exists := table.types[s.Name]; exists {
-			return one(diag.Errorf(s.NamePos, "La variable '%s' ya fue declarada", s.Name))
-		}
-		table.types[s.Name] = s.Type
-		return nil
-
-	case *ast.Capture:
-		if isReserved(s.Name) {
-			return one(reservedWord(s.Name, s.NamePos))
-		}
-		typ, ok := table.Lookup(s.Name)
-		if !ok {
-			return one(undefined(s.Name, s.NamePos))
-		}
-		table.assigned[s.Name] = true
-		if typ != s.Type {
-			return one(diag.Errorf(s.TypePos, "La captura no corresponde al tipo '%s'", typ))
-		}
-		return nil
-
-	case *ast.Print:
-		// Only the first problem is reported, like the original CLI.
-		for _, arg := range s.Args {
-			if !arg.IsVar {
-				continue
-			}
-			if isReserved(arg.Value) {
-				return one(reservedWord(arg.Value, arg.Pos))
-			}
-			if _, ok := table.Lookup(arg.Value); !ok {
-				return one(undefined(arg.Value, arg.Pos))
-			}
-			if !table.HasValue(arg.Value) {
-				return one(noValue(arg.Value, arg.Pos))
-			}
-		}
-		return nil
-
-	case *ast.Assignment:
-		return checkAssignment(s, table)
-	}
-	return nil
+	c := &checker{table: table}
+	c.stmt(s)
+	return c.diags
 }
 
-func one(d diag.Diagnostic) []diag.Diagnostic { return []diag.Diagnostic{d} }
+type checker struct {
+	table *SymbolTable
+	diags []diag.Diagnostic
+}
+
+func (c *checker) errorf(pos token.Pos, format string, args ...any) {
+	c.diags = append(c.diags, diag.Errorf(pos, format, args...))
+}
 
 // reservedWords cannot be used as variable names (quirk R11 in the spec,
 // fixed).
@@ -100,138 +32,263 @@ var reservedWords = map[string]bool{
 	"verdadero": true, "falso": true,
 	"Mensaje": true, "Captura": true,
 	"Entero": true, "Real": true, "Texto": true, "Logico": true,
+	"Si": true, "Sino": true,
+	"Y": true, "O": true, "No": true,
 }
 
-func isReserved(name string) bool { return reservedWords[name] }
-
-func reservedWord(name string, pos token.Pos) diag.Diagnostic {
-	return diag.Errorf(pos, "'%s' es una palabra reservada", name)
-}
-
-func undefined(name string, pos token.Pos) diag.Diagnostic {
-	return diag.Errorf(pos, "Variable '%s' no definida", name)
-}
-
-// noValue reports a variable used before it was assigned or captured
-// (quirk R4 in the spec, fixed: it used to print null).
-func noValue(name string, pos token.Pos) diag.Diagnostic {
-	return diag.Errorf(pos, "La variable '%s' no tiene valor", name)
-}
-
-func incompatible(pos token.Pos) diag.Diagnostic {
-	return diag.Errorf(pos, "Tipos incompatibles")
-}
-
-func checkAssignment(s *ast.Assignment, table *SymbolTable) []diag.Diagnostic {
-	if isReserved(s.Name) {
-		return one(reservedWord(s.Name, s.NamePos))
+// notReserved reports an error when name is a reserved word.
+func (c *checker) notReserved(name string, pos token.Pos) bool {
+	if reservedWords[name] {
+		c.errorf(pos, "'%s' es una palabra reservada", name)
+		return false
 	}
-	target, ok := table.Lookup(s.Name)
+	return true
+}
+
+// declared returns the type of a variable, or reports an error when it
+// cannot exist or was not declared.
+func (c *checker) declared(name string, pos token.Pos) (ast.Type, bool) {
+	if !c.notReserved(name, pos) {
+		return "", false
+	}
+	typ, ok := c.table.Lookup(name)
 	if !ok {
-		return one(undefined(s.Name, s.NamePos))
+		c.errorf(pos, "Variable '%s' no definida", name)
 	}
-	// The target has a value after this line, even if the line has errors,
-	// so one mistake does not cause more on the following lines.
-	defer func() { table.assigned[s.Name] = true }()
+	return typ, ok
+}
 
-	// A single literal or variable must have the target type, except that an
-	// Entero can be stored in a Real (quirk R10 in the spec, fixed).
-	var valueType ast.Type
-	switch v := s.Value.(type) {
-	case *ast.IntLit:
-		valueType = ast.TypeInt
-	case *ast.RealLit:
-		valueType = ast.TypeReal
-	case *ast.TextLit:
-		valueType = ast.TypeText
-	case *ast.BoolLit:
-		valueType = ast.TypeBool
-	case *ast.Ident:
-		if isReserved(v.Name) {
-			return one(reservedWord(v.Name, v.Pos))
+// withValue reports a variable used before it was assigned or captured
+// (quirk R4 in the spec, fixed: it used to print null).
+func (c *checker) withValue(name string, pos token.Pos) bool {
+	switch c.table.values[name] {
+	case noValue:
+		c.errorf(pos, "La variable '%s' no tiene valor", name)
+	case maybeValue:
+		c.errorf(pos, "La variable '%s' puede no tener valor", name)
+	case hasValue:
+		return true
+	}
+	return false
+}
+
+func (c *checker) stmt(s ast.Stmt) {
+	switch s := s.(type) {
+	case *ast.Declaration:
+		if !c.notReserved(s.Name, s.NamePos) {
+			return
 		}
-		typ, ok := table.Lookup(v.Name)
+		if _, exists := c.table.Lookup(s.Name); exists {
+			c.errorf(s.NamePos, "La variable '%s' ya fue declarada", s.Name)
+			return
+		}
+		c.table.declare(s.Name, s.Type)
+
+	case *ast.Capture:
+		typ, ok := c.declared(s.Name, s.NamePos)
 		if !ok {
-			return one(undefined(v.Name, v.Pos))
+			return
 		}
-		if !table.HasValue(v.Name) {
-			return one(noValue(v.Name, v.Pos))
+		c.table.assign(s.Name)
+		if typ != s.Type {
+			c.errorf(s.TypePos, "La captura no corresponde al tipo '%s'", typ)
 		}
-		valueType = typ
-	default:
-		return checkOperation(s, target, table)
-	}
 
-	if valueType != target && !(valueType == ast.TypeInt && target == ast.TypeReal) {
-		return one(incompatible(s.ValuePos))
+	case *ast.Print:
+		// Only the first problem is reported, like the original CLI.
+		for _, arg := range s.Args {
+			if !arg.IsVar {
+				continue
+			}
+			if _, ok := c.declared(arg.Value, arg.Pos); !ok || !c.withValue(arg.Value, arg.Pos) {
+				return
+			}
+		}
+
+	case *ast.Assignment:
+		target, ok := c.declared(s.Name, s.NamePos)
+		if !ok {
+			return
+		}
+		c.assignment(s, target)
+		// The variable has a value after this line, even if the line has
+		// errors, so one mistake does not cause more on the following lines.
+		c.table.assign(s.Name)
+
+	case *ast.If:
+		c.ifStmt(s)
+
+	case *ast.Bad:
+		// The syntax error was already reported. If the line assigns a
+		// variable, assume it did, for the same reason.
+		c.table.assign(s.Name)
 	}
-	return nil
 }
 
-func checkOperation(s *ast.Assignment, target ast.Type, table *SymbolTable) []diag.Diagnostic {
-	if text := firstText(s.Value); text != nil {
-		return one(diag.Errorf(text.Pos, "No se puede usar Texto en operaciones matemáticas"))
-	}
-	if b := firstBool(s.Value); b != nil {
-		return one(diag.Errorf(b.Pos, "No se puede usar Logico en operaciones matemáticas"))
+func (c *checker) ifStmt(s *ast.If) {
+	if s.Cond != nil {
+		if typ := c.expr(s.Cond); typ != "" && typ != ast.TypeBool {
+			c.errorf(ast.StartPos(s.Cond), "La condición debe ser de tipo Logico, no %s", typ)
+		}
 	}
 
-	var diags []diag.Diagnostic
-	usesReal := false
+	before := c.table
+	afterThen := c.block(before, s.Then)
+	afterElse := c.block(before, s.Else)
+	c.table = before
+	c.table.merge(afterThen, afterElse)
+	if s.Cond == nil {
+		c.table.assumeValues() // do not add errors to a broken Si
+	}
+}
 
-	ast.Walk(s.Value, func(e ast.Expr) {
-		switch v := e.(type) {
-		case *ast.RealLit:
-			usesReal = true
-		case *ast.Ident:
-			typ, ok := table.Lookup(v.Name)
-			switch {
-			case isReserved(v.Name):
-				diags = append(diags, reservedWord(v.Name, v.Pos))
-			case !ok:
-				diags = append(diags, undefined(v.Name, v.Pos))
-			case !typ.IsNumeric():
-				diags = append(diags, diag.Errorf(v.Pos, "Variable '%s' incompatible en operación matemática", v.Name))
-			case !table.HasValue(v.Name):
-				diags = append(diags, noValue(v.Name, v.Pos))
-			}
-			if typ == ast.TypeReal {
-				usesReal = true
-			}
+// block checks the statements of a block starting from the given table and
+// returns how the table ends.
+func (c *checker) block(from *SymbolTable, stmts []ast.Stmt) *SymbolTable {
+	c.table = from.clone()
+	for _, s := range stmts {
+		c.stmt(s)
+	}
+	return c.table
+}
+
+func (c *checker) assignment(s *ast.Assignment, target ast.Type) {
+	errorsBefore := len(c.diags)
+	typ := c.expr(s.Value)
+	failed := len(c.diags) > errorsBefore
+
+	if isArithmetic(s.Value) && !target.IsNumeric() {
+		// A text or a logical value inside the operation is the real problem.
+		if !failed || !hasLiteral(s.Value) {
+			c.errorf(s.ValuePos, "No se puede asignar operación matemática a '%s'", target)
+		}
+		return
+	}
+	// An Entero can be stored in a Real (quirk R10 in the spec, fixed), but
+	// not the other way around (quirk R8, fixed).
+	if !failed && typ != target && !(typ == ast.TypeInt && target == ast.TypeReal) {
+		c.errorf(s.ValuePos, "Tipos incompatibles")
+	}
+}
+
+// isArithmetic reports whether e is an operation with + - * /.
+func isArithmetic(e ast.Expr) bool {
+	switch n := ast.Unparen(e).(type) {
+	case *ast.Unary:
+		return n.Op == token.Minus
+	case *ast.Binary:
+		return n.Op.IsOperator()
+	}
+	return false
+}
+
+// hasLiteral reports whether e contains a text, verdadero or falso.
+func hasLiteral(e ast.Expr) bool {
+	found := false
+	ast.Walk(e, func(e ast.Expr) {
+		switch e.(type) {
+		case *ast.TextLit, *ast.BoolLit:
+			found = true
 		}
 	})
+	return found
+}
 
+// expr checks an expression and returns its type, or "" when an error makes
+// it unknown. Errors are reported in source order.
+func (c *checker) expr(e ast.Expr) ast.Type {
+	switch n := e.(type) {
+	case *ast.IntLit:
+		return ast.TypeInt
+	case *ast.RealLit:
+		return ast.TypeReal
+	case *ast.TextLit:
+		return ast.TypeText
+	case *ast.BoolLit:
+		return ast.TypeBool
+	case *ast.Paren:
+		return c.expr(n.X)
+	case *ast.Ident:
+		typ, ok := c.declared(n.Name, n.Pos)
+		if !ok || !c.withValue(n.Name, n.Pos) {
+			return ""
+		}
+		return typ
+	case *ast.Unary:
+		if n.Op == token.Not {
+			c.logical(n.X, n.Op)
+			return ast.TypeBool
+		}
+		return c.number(n.X)
+	case *ast.Binary:
+		switch {
+		case n.Op == token.And || n.Op == token.Or:
+			c.logical(n.X, n.Op)
+			c.logical(n.Y, n.Op)
+			return ast.TypeBool
+		case n.Op.IsComparison():
+			c.comparison(n)
+			return ast.TypeBool
+		}
+		return arithmeticType(c.number(n.X), c.number(n.Y))
+	}
+	return ""
+}
+
+// arithmeticType is the type of an operation: any Real makes it a Real, and
+// an operation with only Enteros gives an Entero, division included (quirk
+// R1 in the spec, fixed).
+func arithmeticType(x, y ast.Type) ast.Type {
 	switch {
-	case !target.IsNumeric():
-		diags = append(diags, diag.Errorf(s.ValuePos, "No se puede asignar operación matemática a '%s'", target))
-	case target == ast.TypeInt && usesReal && len(diags) == 0:
-		// An operation with a Real gives a Real, which does not fit in an
-		// Entero (quirk R8 in the spec, fixed). An operation with only
-		// Enteros gives an Entero, division included (quirk R1, fixed).
-		diags = append(diags, incompatible(s.ValuePos))
+	case x == "" || y == "":
+		return ""
+	case x == ast.TypeReal || y == ast.TypeReal:
+		return ast.TypeReal
+	}
+	return ast.TypeInt
+}
+
+// number checks an operand of an arithmetic operation.
+func (c *checker) number(e ast.Expr) ast.Type {
+	if v, ok := ast.Unparen(e).(*ast.Ident); ok {
+		typ, ok := c.declared(v.Name, v.Pos)
+		if !ok {
+			return ""
+		}
+		if !typ.IsNumeric() {
+			c.errorf(v.Pos, "Variable '%s' incompatible en operación matemática", v.Name)
+			return ""
+		}
+		if !c.withValue(v.Name, v.Pos) {
+			return ""
+		}
+		return typ
 	}
 
-	return diags
+	typ := c.expr(e)
+	if typ != "" && !typ.IsNumeric() {
+		c.errorf(ast.StartPos(e), "No se puede usar %s en operaciones matemáticas", typ)
+		return ""
+	}
+	return typ
 }
 
-// firstText returns the first text literal in e, in source order, or nil.
-func firstText(e ast.Expr) *ast.TextLit {
-	var found *ast.TextLit
-	ast.Walk(e, func(e ast.Expr) {
-		if t, ok := e.(*ast.TextLit); ok && found == nil {
-			found = t
-		}
-	})
-	return found
+// logical checks an operand of Y, O or No.
+func (c *checker) logical(e ast.Expr, op token.Kind) {
+	if typ := c.expr(e); typ != "" && typ != ast.TypeBool {
+		c.errorf(ast.StartPos(e), "%s necesita valores de tipo Logico, no %s", op, typ)
+	}
 }
 
-// firstBool returns the first verdadero or falso in e, in source order, or nil.
-func firstBool(e ast.Expr) *ast.BoolLit {
-	var found *ast.BoolLit
-	ast.Walk(e, func(e ast.Expr) {
-		if b, ok := e.(*ast.BoolLit); ok && found == nil {
-			found = b
-		}
-	})
-	return found
+// comparison accepts two numbers, or two values of the same type with == and
+// != only.
+func (c *checker) comparison(n *ast.Binary) {
+	x, y := c.expr(n.X), c.expr(n.Y)
+	switch {
+	case x == "" || y == "" || x.IsNumeric() && y.IsNumeric():
+	case x != y:
+		c.errorf(n.OpPos, "No se puede comparar %s con %s", x, y)
+	case n.Op != token.Equal && n.Op != token.NotEqual:
+		c.errorf(n.OpPos, "%s no sirve para comparar valores de tipo %s", n.Op, x)
+	}
 }

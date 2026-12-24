@@ -89,6 +89,25 @@ func TestSyntaxErrorInAnAssignmentDoesNotCascade(t *testing.T) {
 	}
 }
 
+func TestBrokenBlockLinesDoNotCascade(t *testing.T) {
+	// Each line replaces the header of a complete Si that gives x a value in
+	// both branches. Only that line must have an error.
+	for _, header := range []string{
+		"Si (1 ? 2) {", "Si (x == ) {", "Si x > 1 {", "Si (verdadero)", "Si () {",
+	} {
+		_, diags := Compile("x Entero;\n" + header + "\n  x = 1;\n} Sino {\n  x = 2;\n}\nMensaje.Texto(x);")
+		if len(diags) != 1 || diags[0].Pos.Line != 2 {
+			t.Errorf("%q: diagnostics = %q, want one error in line 2", header, messages(diags))
+		}
+	}
+
+	_, diags := Compile("Si (verdadero) {\n} Sino Si (%) {\n} Sino {\n}\nMensaje.Texto(\"{\";")
+	want := []string{"Error sintáctico en línea 2, columna 12", "Error sintáctico en línea 5, columna 18"}
+	if got := messages(diags); !reflect.DeepEqual(got, want) {
+		t.Errorf("diagnostics:\n got: %q\nwant: %q", got, want)
+	}
+}
+
 func TestCompileKeepsSyntaxErrorPosition(t *testing.T) {
 	_, diags := Compile("x Entero;\nx = 1 +;")
 	if len(diags) != 1 {

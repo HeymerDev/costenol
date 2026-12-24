@@ -1,0 +1,10 @@
+Error en línea 6, columna 5: La condición debe ser de tipo Logico, no Entero
+Error en línea 8, columna 7: No se puede comparar Texto con Entero
+Error en línea 10, columna 7: '<' no sirve para comparar valores de tipo Texto
+Error en línea 12, columna 5: 'Y' necesita valores de tipo Logico, no Entero
+Error en línea 12, columna 9: La variable 'ok' no tiene valor
+Error en línea 14, columna 9: 'No' necesita valores de tipo Logico, no Entero
+Error en línea 15, columna 5: Tipos incompatibles
+Error en línea 16, columna 9: No se puede usar Logico en operaciones matemáticas
+Error en línea 17, columna 5: Variable 'falta' no definida
+--- exit code: 1

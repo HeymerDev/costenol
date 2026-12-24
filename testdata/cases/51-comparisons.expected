@@ -1,0 +1,8 @@
+2 == 2.0: verdadero
+3 > 4: falso
+textos iguales: verdadero
+mayusculas distintas: verdadero
+combinada: verdadero
+Y va antes que O: verdadero
+logicos: falso
+--- exit code: 0

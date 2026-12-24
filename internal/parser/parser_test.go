@@ -31,6 +31,16 @@ func sexpr(s ast.Stmt) string {
 		return fmt.Sprintf("(print %s)", strings.Join(args, " "))
 	case *ast.Assignment:
 		return fmt.Sprintf("(= %s %s)", n.Name, exprString(n.Value))
+	case *ast.IfHeader:
+		return fmt.Sprintf("(si %s)", exprString(n.Cond))
+	case *ast.ElseHeader:
+		cond := ""
+		if n.Cond != nil {
+			cond = " " + exprString(n.Cond)
+		}
+		return fmt.Sprintf("(sino closes=%v%s)", n.Closes, cond)
+	case *ast.BlockEnd:
+		return "(end)"
 	}
 	return fmt.Sprintf("%T", s)
 }
@@ -48,6 +58,9 @@ func exprString(e ast.Expr) string {
 	case *ast.Ident:
 		return n.Name
 	case *ast.Unary:
+		if n.Op == token.Not {
+			return fmt.Sprintf("(No %s)", exprString(n.X))
+		}
 		return fmt.Sprintf("(neg %s)", exprString(n.X))
 	case *ast.Binary:
 		return fmt.Sprintf("(%s %s %s)", strings.Trim(n.Op.String(), "'"), exprString(n.X), exprString(n.Y))
@@ -109,6 +122,21 @@ func TestParseLine(t *testing.T) {
 		{"r = a * -b;", "(= r (* a (neg b)))"},
 		{"r = (5);", "(= r (paren int:5))"},
 		{`e = 1 + "a";`, `(= e (+ int:1 "a"))`},
+		// Comparisons and logical operators
+		{"b = x + 1 >= y * 2;", "(= b (>= (+ x int:1) (* y int:2)))"},
+		{"b = a O b Y No c;", "(= b (O a (Y b (No c))))"},
+		{"b = No x == 1;", "(= b (No (== x int:1)))"},
+		{"b = No No a;", "(= b (No (No a)))"},
+		{"b = (a O b) Y c != 1;", "(= b (Y (paren (O a b)) (!= c int:1)))"},
+
+		// Blocks
+		{"Si (edad >= 18) {", "(si (>= edad int:18))"},
+		{"  Si(verdadero){", "(si bool:true)"},
+		{"} Sino {", "(sino closes=true)"},
+		{"Sino {", "(sino closes=false)"},
+		{"} Sino Si (a == b) {", "(sino closes=true (== a b))"},
+		{"}", "(end)"},
+
 		{"x = verdadero + 1;", "(= x (+ bool:true int:1))"},
 		{"ñame = 5;", "(= ñame int:5)"},
 		{"x = ñame + año;", "(= x (+ ñame año))"},
@@ -177,6 +205,18 @@ func TestParseLineErrors(t *testing.T) {
 		{"x = (1 + 2;", 11, "expected ')'"},
 		{"x = 1 + 2);", 10, "expected ';'"},
 		{"x = 2 * * 3;", 9, "expected a value, found '*'"},
+		{"b = 1 < 2 < 3;", 11, "expected ';'"},
+		{"b = a Y;", 8, "expected a value, found ';'"},
+
+		// Blocks
+		{"Si edad > 1 {", 4, "expected a type (Entero, Real, Texto or Logico)"},
+		{"Si (edad = 1) {", 10, "expected ')'"},
+		{"Si (a)", 7, "expected '{'"},
+		{"Si (a) { x = 1; }", 10, "the block must start on the next line"},
+		{"Si () {", 5, "expected a value, found ')'"},
+		{"} Sino (a) {", 8, "expected '{'"},
+		{"};", 2, "unexpected token after '}'"},
+
 		{"x = ;", 5, "expected a value, found ';'"},
 		{"x = 99999999999999999999;", 5, `integer out of range "99999999999999999999"`},
 	}

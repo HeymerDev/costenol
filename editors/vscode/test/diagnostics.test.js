@@ -25,6 +25,10 @@ test('underlines the whole token', () => {
   assert.equal(underlined('Error sintáctico en línea 1, columna 5', 't = "sin cerrar;'), '"sin cerrar;');
 });
 
+test('underlines a whole comparison operator', () => {
+  assert.equal(underlined('Error en línea 1, columna 7: No se puede comparar Texto con Entero', 'Si (t >= n) {'), '>=');
+});
+
 test('counts an emoji as one character', () => {
   assert.equal(
     underlined("Error en línea 1, columna 20: Variable 'falta' no definida", 'Mensaje.Texto("🌴", falta);'), 'falta');

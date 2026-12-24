@@ -64,7 +64,7 @@ Los programas se guardan en archivos `.pqek`. Cada línea es una instrucción y 
 | `Texto` | Cadenas de texto | `"Hola"` |
 | `Logico` | Verdadero o falso | `verdadero`, `falso` |
 
-### Las cinco instrucciones
+### Las seis instrucciones
 
 | Instrucción | Para qué sirve | Ejemplo |
 |---|---|---|
@@ -72,13 +72,30 @@ Los programas se guardan en archivos `.pqek`. Cada línea es una instrucción y 
 | Asignación | Darle un valor | `nombre = "Heymer";` |
 | Operación | Calcular con `+ - * /` y paréntesis | `precio = (precio + 2.5) * 2;` |
 | Captura | Leer lo que escribe el usuario (si no es un número válido, vuelve a preguntar) | `edad = Captura.Entero();` |
+| Condicional | Elegir qué ejecutar | `Si (edad >= 18) {` |
 | Mensaje | Mostrar textos y variables | `Mensaje.Texto("Tienes ", edad, " años");` |
 
 Los nombres de variable usan letras, `ñ` y números (`año`, `num1`), y no pueden ser palabras del lenguaje como `Mensaje`, `Entero` o `verdadero`. Un `Entero` se puede guardar en un `Real`: `precio = 10;` guarda `10.0`.
 
 Entre dos `Entero`, la división descarta los decimales (`7 / 2` da `3`); con un `Real` de por medio da decimales (`7 / 2.0` da `3.5`). Dividir por cero detiene el programa con un error.
 
-Un programa completo, la calculadora de [`examples/calculadora.pqek`](examples/calculadora.pqek):
+### Condicionales
+
+```pqek
+Si (edad < 0 O edad > 120) {
+    Mensaje.Texto("Esa edad no existe");
+} Sino Si (edad >= 18 Y tieneCedula) {
+    Mensaje.Texto("Puedes votar");
+} Sino {
+    Mensaje.Texto("Todavía no puedes votar");
+}
+```
+
+Las comparaciones son `==`, `!=`, `<`, `<=`, `>` y `>=`, y se combinan con `Y`, `O` y `No`. Si una variable solo recibe valor en algunos caminos, usarla después es un error al compilar.
+
+### Un programa completo
+
+La calculadora de [`examples/calculadora.pqek`](examples/calculadora.pqek):
 
 ```pqek
 a Real;
@@ -116,6 +133,7 @@ La descripción completa del lenguaje, con todos sus detalles y rarezas conocida
 |---|---|
 | [`saludo.pqek`](examples/saludo.pqek) | Pregunta tu nombre y tu edad, y calcula la del próximo año |
 | [`calculadora.pqek`](examples/calculadora.pqek) | Suma, resta, multiplica y divide dos números |
+| [`edad.pqek`](examples/edad.pqek) | Usa condicionales para decir si puedes votar |
 | [`hola.pqek`](examples/hola.pqek) | Suma dos enteros que escribes |
 
 ```bash
@@ -146,7 +164,7 @@ Cada etapa es un paquete de Go dentro de [`internal/`](internal), con sus propia
 | [`internal/checker`](internal/checker), [`diag`](internal/diag) | Validación de variables y tipos, y mensajes de error |
 | [`internal/compiler`](internal/compiler) | Une las etapas anteriores |
 | [`internal/interpreter`](internal/interpreter) | Ejecuta el programa |
-| [`testdata/cases`](testdata/cases) | 33 programas de prueba con su salida esperada |
+| [`testdata/cases`](testdata/cases) | 40 programas de prueba con su salida esperada |
 | [`examples`](examples) | Programas de ejemplo |
 | [`docs/spec.md`](docs/spec.md) | Especificación del lenguaje |
 | [`editors/vscode`](editors/vscode) | Extensión de VS Code |
@@ -171,7 +189,7 @@ Las capturas de este README (`docs/assets/demo.svg` y `errores.svg`) salen de ej
 
 ## Hoja de ruta
 
-- **Lenguaje:** condicionales y comparaciones, ciclos, funciones, arreglos y operadores lógicos.
+- **Lenguaje:** ciclos, funciones y arreglos.
 - **Decisiones pendientes:** qué hacer con las rarezas heredadas de la primera versión ([sección 7 de la especificación](docs/spec.md#7-rarezas)).
 - **Compilador:** compilar a WebAssembly.
 - **Herramientas:** volver a conectar la IDE web de la primera versión (guardada en el tag [`js-v1.0.2`](https://github.com/HeymerDev/costenol/tree/js-v1.0.2)).

@@ -100,6 +100,21 @@ func (it *Interpreter) exec(stmt ast.Stmt) error {
 			v = float64(n)
 		}
 		it.vars[s.Name] = v
+
+	case *ast.If:
+		cond, err := it.eval(s.Cond)
+		if err != nil {
+			return err
+		}
+		branch := s.Else
+		if cond == true {
+			branch = s.Then
+		}
+		for _, stmt := range branch {
+			if err := it.exec(stmt); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -135,24 +150,14 @@ func (it *Interpreter) readLine() (line string, ok bool) {
 	return strings.TrimSuffix(line, "\r"), true
 }
 
+// eval evaluates an expression. The checker guarantees that every operator
+// gets values of the right type.
 func (it *Interpreter) eval(e ast.Expr) (Value, error) {
 	switch n := e.(type) {
 	case *ast.TextLit:
 		return n.Value, nil
 	case *ast.BoolLit:
 		return n.Value, nil
-	case *ast.Ident:
-		return it.vars[n.Name], nil
-	}
-	return it.number(e)
-}
-
-// number evaluates an arithmetic expression. The checker guarantees that it
-// only contains Enteros and Reals. An operation between two Enteros gives an
-// Entero, division included (quirk R1 in the spec, fixed); any Real makes
-// the result a Real.
-func (it *Interpreter) number(e ast.Expr) (Value, error) {
-	switch n := e.(type) {
 	case *ast.IntLit:
 		return n.Value, nil
 	case *ast.RealLit:
@@ -160,30 +165,84 @@ func (it *Interpreter) number(e ast.Expr) (Value, error) {
 	case *ast.Ident:
 		return it.vars[n.Name], nil
 	case *ast.Paren:
-		return it.number(n.X)
+		return it.eval(n.X)
 	case *ast.Unary:
-		x, err := it.number(n.X)
+		x, err := it.eval(n.X)
 		if err != nil {
 			return nil, err
 		}
-		if i, ok := x.(int64); ok {
-			return -i, nil
+		switch x := x.(type) {
+		case bool:
+			return !x, nil
+		case int64:
+			return -x, nil
 		}
 		return -toFloat(x), nil
 	case *ast.Binary:
-		x, err := it.number(n.X)
+		x, err := it.eval(n.X)
 		if err != nil {
 			return nil, err
 		}
-		y, err := it.number(n.Y)
+		// Y and O skip the right side when the left one decides, so
+		// `b != 0 Y a / b > 1` never divides by zero.
+		if n.Op == token.And && x == false || n.Op == token.Or && x == true {
+			return x, nil
+		}
+		y, err := it.eval(n.Y)
 		if err != nil {
 			return nil, err
+		}
+		switch {
+		case n.Op == token.And || n.Op == token.Or:
+			return y, nil
+		case n.Op.IsComparison():
+			return compare(n.Op, x, y), nil
 		}
 		return arithmetic(n, x, y)
 	}
 	return nil, fmt.Errorf("interpreter: unexpected expression %T", e)
 }
 
+// compare compares two values. Two Enteros are compared exactly; an Entero
+// with a Real, as Reals. Texto and Logico only support == and !=.
+func compare(op token.Kind, x, y Value) bool {
+	switch op {
+	case token.Equal:
+		return equal(x, y)
+	case token.NotEqual:
+		return !equal(x, y)
+	}
+	xi, xInt := x.(int64)
+	yi, yInt := y.(int64)
+	if xInt && yInt {
+		return ordered(op, xi, yi)
+	}
+	return ordered(op, toFloat(x), toFloat(y))
+}
+
+func equal(x, y Value) bool {
+	_, xReal := x.(float64)
+	_, yReal := y.(float64)
+	if xReal || yReal {
+		return toFloat(x) == toFloat(y)
+	}
+	return x == y
+}
+
+func ordered[T int64 | float64](op token.Kind, x, y T) bool {
+	switch op {
+	case token.Less:
+		return x < y
+	case token.LessEqual:
+		return x <= y
+	case token.Greater:
+		return x > y
+	}
+	return x >= y
+}
+
+// arithmetic operates on two numbers. Two Enteros give an Entero, division
+// included (quirk R1 in the spec, fixed); any Real makes the result a Real.
 func arithmetic(n *ast.Binary, x, y Value) (Value, error) {
 	xi, xInt := x.(int64)
 	yi, yInt := y.(int64)

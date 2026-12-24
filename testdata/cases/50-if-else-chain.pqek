@@ -1,0 +1,19 @@
+nota Real;
+veces Entero;
+Mensaje.Texto("¿Cuál es tu nota?");
+nota = Captura.Real();
+veces = 0;
+
+Si (nota < 0 O nota > 5) {
+    Mensaje.Texto("Esa nota no existe");
+} Sino Si (nota >= 4.5) {
+    Mensaje.Texto("Excelente");
+    veces = veces + 1;
+} Sino Si (nota >= 3) {
+    Mensaje.Texto("Aprobaste");
+    veces = veces + 1;
+}
+Sino {
+    Mensaje.Texto("Toca repetir");
+}
+Mensaje.Texto("Ramas que suman: ", veces);
