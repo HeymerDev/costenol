@@ -35,12 +35,12 @@ costenol --version    (o -v)
 
 ## 2. Estructura de un programa
 
-- Un programa es una secuencia de **líneas**; cada línea no vacía es exactamente **una instrucción**.
+- Un programa es una secuencia de **líneas**; cada línea no vacía es **una instrucción**, o el comienzo o el final de un bloque (sección 4.5).
 - Antes de analizar una línea se le quitan los espacios del principio y del final, incluido el `\r` de los finales de línea de Windows y el BOM que algunos editores ponen al inicio del archivo.
 - Las líneas vacías se ignoran. Las líneas se numeran desde 1, contando las vacías.
 - Una instrucción no puede ocupar varias líneas, ni puede haber dos instrucciones en la misma línea.
 - **No hay comentarios.**
-- Toda instrucción termina en `;`.
+- Toda instrucción termina en `;`. Las líneas que abren o cierran un bloque terminan en `{` o `}`, sin `;`.
 
 ## 3. Elementos léxicos
 
@@ -53,7 +53,7 @@ Dentro de una línea, los espacios entre elementos no importan: `x  Entero ;` es
 
 ### Palabras reservadas
 
-`verdadero`, `falso`, `Mensaje`, `Captura`, `Entero`, `Real`, `Texto` y `Logico` no se pueden usar como nombre de variable. Hacerlo es `Error en línea N, columna C: 'verdadero' es una palabra reservada` (rareza R11).
+`verdadero`, `falso`, `Mensaje`, `Captura`, `Entero`, `Real`, `Texto`, `Logico`, `Si`, `Sino`, `Y`, `O` y `No` no se pueden usar como nombre de variable. Como se distinguen las mayúsculas, `si`, `y` o `no` sí son nombres válidos. Hacerlo es `Error en línea N, columna C: 'verdadero' es una palabra reservada` (rareza R11).
 
 ### Tipos
 
@@ -72,7 +72,7 @@ No hay literales negativos: `-5` es una operación (sección 4.4).
 
 ### Signos
 
-`.` `,` `=` `;` `(` `)` `+` `-` `*` `/`. Cualquier otro carácter (por ejemplo `%`, `<`, `_` o una letra con tilde fuera de un texto) es error sintáctico.
+`.` `,` `=` `;` `(` `)` `+` `-` `*` `/` `==` `!=` `<` `<=` `>` `>=` `{` `}`. Cualquier otro carácter (por ejemplo `%`, `!` solo, `_` o una letra con tilde fuera de un texto) es error sintáctico.
 
 ## 4. Instrucciones
 
@@ -144,44 +144,76 @@ Casos: `01`, `02`, `18`, `32`, `33`, `43`.
 <nombre> = <expresión>;
 ```
 
-Gramática de las expresiones, de menor a mayor precedencia:
+El valor puede ser un literal, una variable o una operación. Gramática de las expresiones, de menor a mayor precedencia:
 
 ```
-expresión = término { ("+" | "-") término }
-término   = factor { ("*" | "/") factor }
-factor    = "-" factor | primario
-primario  = entero | real | texto | nombre | "(" expresión ")"
+expresión   = conjunción { "O" conjunción }
+conjunción  = negación { "Y" negación }
+negación    = "No" negación | comparación
+comparación = suma [ ("==" | "!=" | "<" | "<=" | ">" | ">=") suma ]
+suma        = término { ("+" | "-") término }
+término     = factor { ("*" | "/") factor }
+factor      = "-" factor | primario
+primario    = entero | real | texto | verdadero | falso | nombre | "(" expresión ")"
 ```
 
-Los operadores binarios asocian a la izquierda: `a - b - c` es `(a - b) - c`.
+- `a - b - c` es `(a - b) - c`.
+- `a O b Y c` es `a O (b Y c)`, y `No a == b` es `No (a == b)`.
+- No se pueden encadenar comparaciones: `1 < x < 5` es error sintáctico. Se escribe `1 < x Y x < 5`.
 
-**Validación**, en este orden:
+**Tipos:**
 
-1. La variable destino debe estar declarada; si no, `Variable 'x' no definida` y no se revisa nada más.
-2. Si la expresión es **un literal solo**, su tipo debe ser igual al del destino, con una excepción: un Entero se puede guardar en un Real y se convierte (`precio = 10;` con `precio Real` guarda `10.0`, rareza R10). Al revés no: un Real en un Entero es `Tipos incompatibles`.
-3. Si es **una variable sola**, debe estar declarada, tener valor y ser del mismo tipo que el destino, con la misma excepción: una variable Entero se puede guardar en un Real. `r = e;` con `r Real` y `e Entero` es error.
-4. En cualquier otro caso es una **operación matemática**. Un literal entre paréntesis, como `(5)`, también cuenta como operación.
-   - Si contiene un texto entre comillas: `No se puede usar Texto en operaciones matemáticas`, y no se sigue revisando.
-   - Si contiene `verdadero` o `falso`: `No se puede usar Logico en operaciones matemáticas`, y no se sigue revisando.
-   - Por cada variable, en el orden del código:
-     - si no está declarada: `Variable 'x' no definida`;
-     - si es Texto o Logico: `Variable 'x' incompatible en operación matemática`;
-     - si todavía no tiene valor: `La variable 'x' no tiene valor`.
-   - Si el destino no es Entero ni Real: `No se puede asignar operación matemática a '<Tipo>'`.
-   - Si el destino es Entero, la operación usa un Real (variable o literal) y no hubo otros errores: `Tipos incompatibles` (rareza R8).
-   - Una misma línea puede producir varios de estos errores.
+| Operadores | Valores que aceptan | Resultado |
+|---|---|---|
+| `+` `-` `*` `/` | Entero y Real | Real si alguno es Real; si no, Entero |
+| `<` `<=` `>` `>=` | Entero y Real, también mezclados | Logico |
+| `==` `!=` | Dos números, dos Texto o dos Logico | Logico |
+| `Y` `O` `No` | Logico | Logico |
+
+**Validación:**
+
+- La variable destino debe estar declarada; si no, no se revisa nada más de la línea.
+- Las variables de la expresión deben estar declaradas y tener valor.
+- El tipo del valor debe ser igual al del destino, con una excepción: un Entero se puede guardar en un Real y se convierte (`precio = 10;` con `precio Real` guarda `10.0`, rareza R10). Al revés no: un Real en un Entero es `Tipos incompatibles` (rareza R8).
+- Una misma línea puede producir varios errores, en el orden del código.
 
 **En ejecución:**
 
 - Los literales y las copias de variable asignan el valor directamente.
-- Las operaciones se evalúan sobre el árbol de sintaxis.
+- `Y` y `O` no evalúan el lado derecho si el izquierdo ya decide el resultado: `partes != 0 Y total / partes > 2` nunca divide por cero.
+- Dos Enteros se comparan exactamente; un Entero con un Real, como Reales. Los Texto se comparan tal cual, distinguiendo mayúsculas.
 - Una operación entre Enteros da un Entero, **división incluida**: `5 / 2` es `2` y `-7 / 2` es `-3`, porque se descartan los decimales (rareza R1).
 - Si cualquiera de los lados es Real, el resultado es Real: `5 / 2.0` es `2.5`.
 - Una operación entre Enteros guardada en un Real se convierte a Real: con `r Real`, `r = 7 / 2;` guarda `3.0`.
 - Dividir por cero, entre Enteros o entre Reales, detiene el programa con `Error en línea N, columna C: División por cero`. La columna apunta al `/` (rareza R5).
 - La variable destino tiene valor desde esa línea, aunque la línea tenga errores, para no producir más errores en las siguientes.
 
-Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`, `44`.
+Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`, `44`, `51`, `52`, `54`.
+
+### 4.5 Condicional
+
+```
+Si (<condición>) {
+    ...
+} Sino Si (<condición>) {
+    ...
+} Sino {
+    ...
+}
+```
+
+- Se ejecuta el primer bloque cuya condición sea `verdadero`; si ninguna lo es, el de `Sino`. Puede haber varios `Sino Si`, y tanto ellos como `Sino` son opcionales.
+- La condición va entre paréntesis y debe ser de tipo Logico: `Si (n)` con `n Entero` es un error.
+- La `{` va al final de la línea y el contenido empieza en la siguiente. `Sino` puede ir en la línea de la `}` o en la que sigue.
+- Un bloque puede estar vacío o tener otros condicionales adentro.
+
+**Variables y bloques:**
+
+- Una variable declarada dentro de un bloque solo existe hasta que el bloque termina. Otro bloque puede declarar el mismo nombre, incluso con otro tipo.
+- Dentro de un bloque no se puede volver a declarar una variable que ya existe afuera.
+- Una variable de afuera tiene valor después del condicional solo si lo recibe **en todos los caminos**, incluido el `Sino`. Si lo recibe en algunos, usarla es `La variable 'x' puede no tener valor`.
+
+Casos: `50`, `52`–`56`.
 
 ## 5. Catálogo de mensajes de error
 
@@ -193,13 +225,22 @@ Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`
 | `Error en línea N, columna C: La variable 'x' ya fue declarada` | Declaración repetida | Al nombre de la variable |
 | `Error en línea N, columna C: Variable 'x' no definida` | Uso de una variable no declarada (captura, mensaje, asignación u operación) | A esa variable |
 | `Error en línea N, columna C: La variable 'x' no tiene valor` | Uso de una variable declarada a la que todavía no se le asignó ni capturó nada | A esa variable |
+| `Error en línea N, columna C: La variable 'x' puede no tener valor` | Uso de una variable que solo recibió valor en algunos caminos de un `Si` | A esa variable |
 | `Error en línea N, columna C: La captura no corresponde al tipo 'T'` | `Captura.X()` distinto del tipo T de la variable | Al tipo dentro de `Captura.X()` |
 | `Error en línea N, columna C: Tipos incompatibles` | Literal, variable u operación de otro tipo asignados al destino (salvo un Entero en un Real) | Al comienzo del valor asignado |
-| `Error en línea N, columna C: No se puede usar Texto en operaciones matemáticas` | Texto entre comillas dentro de una operación | Al primer texto de la operación |
-| `Error en línea N, columna C: No se puede usar Logico en operaciones matemáticas` | `verdadero` o `falso` dentro de una operación | Al primero de ellos |
+| `Error en línea N, columna C: No se puede usar Texto en operaciones matemáticas` | Texto entre comillas dentro de una operación | Al texto |
+| `Error en línea N, columna C: No se puede usar Logico en operaciones matemáticas` | `verdadero`, `falso` o una comparación dentro de una operación matemática | Al comienzo de ese valor |
 | `Error en línea N, columna C: 'x' es una palabra reservada` | Una palabra reservada usada como nombre de variable | A esa palabra |
 | `Error en línea N, columna C: Variable 'x' incompatible en operación matemática` | Variable Texto o Logico dentro de una operación | A esa variable |
 | `Error en línea N, columna C: No se puede asignar operación matemática a 'T'` | Operación asignada a una variable Texto o Logico | Al comienzo de la operación |
+| `Error en línea N, columna C: No se puede comparar T con U` | Comparación de valores de tipos distintos, salvo Entero con Real | Al operador |
+| `Error en línea N, columna C: '<' no sirve para comparar valores de tipo T` | `<`, `<=`, `>` o `>=` con Texto o Logico | Al operador |
+| `Error en línea N, columna C: 'Y' necesita valores de tipo Logico, no T` | `Y`, `O` o `No` con un valor de otro tipo | A ese valor |
+| `Error en línea N, columna C: La condición debe ser de tipo Logico, no T` | `Si` con una condición de otro tipo | Al comienzo de la condición |
+| `Error en línea N, columna C: Falta '}' para cerrar este bloque` | El programa termina con un bloque abierto | A la `{` del bloque |
+| `Error en línea N, columna C: '}' sin un bloque que cerrar` | Una `}` de más | A la `}` |
+| `Error en línea N, columna C: Sino sin un Si antes` | `Sino` que no sigue a un bloque de `Si` | A `Sino` |
+| `Error en línea N, columna C: Este Si ya tiene un Sino` | Un segundo `Sino`, o un `Sino Si` después del `Sino` | A `Sino` |
 
 Ejemplos, con el caso `16`:
 
@@ -219,11 +260,11 @@ Estos errores aparecen al ejecutar, después de lo que el programa alcanzó a im
 
 ## 6. Modelo de ejecución
 
-- Una sola tabla global de variables: nombre → tipo y valor. No hay ámbitos.
-- Las instrucciones se ejecutan de arriba abajo, sin saltos ni ciclos.
+- Las variables son visibles desde su declaración hasta el final del bloque en que se declaran, o del programa si están fuera de todo bloque.
+- Las instrucciones se ejecutan de arriba abajo. `Si` elige qué bloque se ejecuta; no hay ciclos.
 - Las declaraciones no hacen nada en ejecución.
 - Un Entero se guarda como entero de 64 bits y un Real como número de punto flotante de 64 bits.
-- Una línea con error sintáctico que empieza con `nombre =` cuenta como asignación de `nombre`, para no producir errores de "no tiene valor" en las líneas siguientes.
+- Una línea con error sintáctico que empieza con `nombre =` cuenta como asignación de `nombre`, para no producir errores de "no tiene valor" en las líneas siguientes. Por la misma razón, un `Si` o `Sino` con error sintáctico igual abre su bloque.
 
 ## 7. Rarezas
 
@@ -245,7 +286,7 @@ Cada fila es un comportamiento heredado del CLI en JavaScript que probablemente 
 | R9 | `39` | `x  Entero;` y `y Entero ;` eran error por los espacios | **corregida** |
 | R10 | `38` | `precio Real; precio = 10;` era `Tipos incompatibles` | **corregida**: un Entero se convierte a Real |
 | R11 | `41` | Se podía declarar `verdadero Entero;`, y luego `x = verdadero;` usaba el literal, no la variable | **corregida**: son palabras reservadas |
-| R12 | `44` | `**`, `%` y `<` funcionaban por usar `eval` | **corregida** |
+| R12 | `44` | `**`, `%` y `<` funcionaban por usar `eval` | **corregida**: `**` y `%` son error; las comparaciones son parte del lenguaje, con sus tipos |
 | R13 | `05` | Con entrada por tubería, el indicador `> ` no lleva salto de línea | mantenida: es lo normal en un CLI y no afecta el uso en la terminal |
 
 ## 8. Arquitectura
@@ -256,7 +297,7 @@ texto ──▶ lexer ──▶ tokens ──▶ parser ──▶ AST ──▶ 
                                                    tipos, diagnósticos)   operaciones)
 ```
 
-`compiler` une las tres primeras etapas línea por línea y junta los diagnósticos.
+El lexer y el parser trabajan línea por línea. `compiler` arma con esas líneas los bloques, pasa el árbol completo al checker y junta los diagnósticos.
 
 | Paquete | Responsabilidad |
 |---|---|
