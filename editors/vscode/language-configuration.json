@@ -1,9 +1,14 @@
 {
-  "brackets": [["(", ")"]],
+  "brackets": [["{", "}"], ["(", ")"]],
   "autoClosingPairs": [
+    { "open": "{", "close": "}" },
     { "open": "(", "close": ")" },
     { "open": "\"", "close": "\"", "notIn": ["string"] }
   ],
-  "surroundingPairs": [["(", ")"], ["\"", "\""]],
+  "surroundingPairs": [["{", "}"], ["(", ")"], ["\"", "\""]],
+  "indentationRules": {
+    "increaseIndentPattern": "^.*\\{\\s*$",
+    "decreaseIndentPattern": "^\\s*\\}"
+  },
   "wordPattern": "[A-Za-zñÑ][A-Za-z0-9ñÑ]*|\\d+(\\.\\d+)?"
 }

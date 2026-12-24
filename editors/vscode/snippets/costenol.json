@@ -27,5 +27,25 @@
       "$1 = Captura.$2();$0"
     ],
     "description": "Declara una variable, muestra una pregunta y lee la respuesta"
+  },
+  "Condicional": {
+    "prefix": "si",
+    "body": [
+      "Si (${1:condicion}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Ejecuta un bloque si se cumple la condición"
+  },
+  "Condicional con Sino": {
+    "prefix": "sino",
+    "body": [
+      "Si (${1:condicion}) {",
+      "\t$2",
+      "} Sino {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Elige entre dos bloques"
   }
 }

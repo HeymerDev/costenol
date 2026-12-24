@@ -2,10 +2,10 @@
 
 Soporte para [Costeñol](https://github.com/HeymerDev/costenol), un lenguaje de programación en español con sabor costeño.
 
-- **Colores** para los archivos `.pqek`.
+- **Colores** y sangría automática para los archivos `.pqek`.
 - **Errores mientras escribes**, subrayados en el lugar exacto y sin ejecutar el programa.
 - **Botón ▶ para ejecutar** (o `Ctrl+F5`). El programa corre en la terminal, así que puedes responder a `Captura`.
-- **Snippets:** escribe `var`, `mensaje`, `mensajevar`, `captura` o `preguntar` y presiona `Tab`.
+- **Snippets:** escribe `var`, `mensaje`, `mensajevar`, `captura`, `preguntar`, `si` o `sino` y presiona `Tab`.
 
 ## Requisitos
 

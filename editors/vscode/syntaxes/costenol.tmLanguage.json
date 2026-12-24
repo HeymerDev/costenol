@@ -3,30 +3,61 @@
   "name": "Costeñol",
   "scopeName": "source.costenol",
   "patterns": [
-    { "include": "#declaration" },
-    { "include": "#call" },
-    { "include": "#string" },
-    { "include": "#boolean" },
-    { "include": "#type" },
-    { "include": "#number" },
-    { "include": "#variable" },
-    { "include": "#operator" },
-    { "include": "#punctuation" }
+    {
+      "include": "#declaration"
+    },
+    {
+      "include": "#call"
+    },
+    {
+      "include": "#keyword"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#boolean"
+    },
+    {
+      "include": "#type"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#variable"
+    },
+    {
+      "include": "#operator"
+    },
+    {
+      "include": "#punctuation"
+    }
   ],
   "repository": {
     "declaration": {
       "match": "^\\s*([A-Za-zñÑ][A-Za-z0-9ñÑ]*)\\s+(Entero|Real|Texto|Logico)(?=\\s*;)",
       "captures": {
-        "1": { "name": "variable.other.declaration.costenol" },
-        "2": { "name": "storage.type.costenol" }
+        "1": {
+          "name": "variable.other.declaration.costenol"
+        },
+        "2": {
+          "name": "storage.type.costenol"
+        }
       }
     },
     "call": {
       "match": "(?<![A-Za-z0-9ñÑ])(Mensaje|Captura)\\s*(\\.)\\s*(Entero|Real|Texto|Logico)(?![A-Za-z0-9ñÑ])",
       "captures": {
-        "1": { "name": "support.class.costenol" },
-        "2": { "name": "punctuation.accessor.costenol" },
-        "3": { "name": "support.function.costenol" }
+        "1": {
+          "name": "support.class.costenol"
+        },
+        "2": {
+          "name": "punctuation.accessor.costenol"
+        },
+        "3": {
+          "name": "support.function.costenol"
+        }
       }
     },
     "string": {
@@ -35,11 +66,18 @@
           "name": "string.quoted.double.costenol",
           "match": "(\")[^\"]*(\")",
           "captures": {
-            "1": { "name": "punctuation.definition.string.begin.costenol" },
-            "2": { "name": "punctuation.definition.string.end.costenol" }
+            "1": {
+              "name": "punctuation.definition.string.begin.costenol"
+            },
+            "2": {
+              "name": "punctuation.definition.string.end.costenol"
+            }
           }
         },
-        { "name": "invalid.illegal.unclosed-string.costenol", "match": "\"[^\"]*$" }
+        {
+          "name": "invalid.illegal.unclosed-string.costenol",
+          "match": "\"[^\"]*$"
+        }
       ]
     },
     "boolean": {
@@ -60,14 +98,42 @@
     },
     "operator": {
       "patterns": [
-        { "name": "keyword.operator.assignment.costenol", "match": "=" },
-        { "name": "keyword.operator.arithmetic.costenol", "match": "[+\\-*/]" }
+        {
+          "name": "keyword.operator.comparison.costenol",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.costenol",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.costenol",
+          "match": "[+\\-*/]"
+        }
       ]
     },
     "punctuation": {
       "patterns": [
-        { "name": "punctuation.terminator.statement.costenol", "match": ";" },
-        { "name": "punctuation.separator.costenol", "match": "," }
+        {
+          "name": "punctuation.terminator.statement.costenol",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.costenol",
+          "match": ","
+        }
+      ]
+    },
+    "keyword": {
+      "patterns": [
+        {
+          "name": "keyword.control.conditional.costenol",
+          "match": "(?<![A-Za-z0-9ñÑ])(Si|Sino)(?![A-Za-z0-9ñÑ])"
+        },
+        {
+          "name": "keyword.operator.logical.costenol",
+          "match": "(?<![A-Za-z0-9ñÑ])(Y|O|No)(?![A-Za-z0-9ñÑ])"
+        }
       ]
     }
   }

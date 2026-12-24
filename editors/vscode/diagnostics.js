@@ -6,7 +6,7 @@ const SYNTAX = /^Error sintáctico en línea (\d+)(?:, columna (\d+))?$/;
 const SEMANTIC = /^Error en línea (\d+)(?:, columna (\d+))?: (.+)$/;
 
 // What to underline when an error points at the start of a token.
-const TOKEN = /"[^"]*"?|[A-Za-zñÑ][A-Za-z0-9ñÑ]*|\d+(?:\.\d+)?|[^]/uy;
+const TOKEN = /"[^"]*"?|[=!<>]=|[A-Za-zñÑ][A-Za-z0-9ñÑ]*|\d+(?:\.\d+)?|[^]/uy;
 
 /**
  * @param {string} output standard output of `costenol --check`
