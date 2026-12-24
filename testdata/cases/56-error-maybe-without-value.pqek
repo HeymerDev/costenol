@@ -1,0 +1,20 @@
+a Entero;
+b Entero;
+c Entero;
+a = 1;
+Si (a == 1) {
+    b = 1;
+    c = 1;
+    d Entero;
+    d = 1;
+} Sino {
+    b = 2;
+    Mensaje.Texto(c);
+}
+Mensaje.Texto(b);
+Mensaje.Texto(c);
+Mensaje.Texto(d);
+Si (a == 2) {
+    a Entero;
+}
+Si Entero;

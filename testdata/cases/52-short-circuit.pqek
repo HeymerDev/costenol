@@ -1,0 +1,15 @@
+total Entero;
+partes Entero;
+total = 10;
+partes = 0;
+Si (partes != 0 Y total / partes > 2) {
+    Mensaje.Texto("alcanza");
+} Sino {
+    Mensaje.Texto("no se puede repartir");
+}
+Si (partes == 0 O total / partes > 2) {
+    Mensaje.Texto("sin error");
+}
+Si (total / partes > 2) {
+    Mensaje.Texto("no se llega aqui");
+}

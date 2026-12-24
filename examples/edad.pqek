@@ -1,0 +1,21 @@
+edad Entero;
+tieneCedula Logico;
+
+Mensaje.Texto("¿Cuántos años tienes?");
+edad = Captura.Entero();
+
+Si (edad < 0 O edad > 120) {
+    Mensaje.Texto("Ajá, y yo nací en el siglo XV");
+} Sino Si (edad >= 18) {
+    Mensaje.Texto("¿Tienes cédula? (verdadero o falso)");
+    tieneCedula = Captura.Logico();
+    Si (tieneCedula) {
+        Mensaje.Texto("Puedes votar");
+    } Sino {
+        Mensaje.Texto("Primero saca la cédula");
+    }
+} Sino {
+    faltan Entero;
+    faltan = 18 - edad;
+    Mensaje.Texto("Te faltan ", faltan, " años para votar");
+}

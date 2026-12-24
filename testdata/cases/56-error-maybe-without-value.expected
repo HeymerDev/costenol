@@ -1,0 +1,6 @@
+Error en línea 12, columna 19: La variable 'c' no tiene valor
+Error en línea 15, columna 15: La variable 'c' puede no tener valor
+Error en línea 16, columna 15: Variable 'd' no definida
+Error en línea 18, columna 5: La variable 'a' ya fue declarada
+Error en línea 20, columna 1: 'Si' es una palabra reservada
+--- exit code: 1

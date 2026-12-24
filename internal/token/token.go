@@ -24,6 +24,21 @@ const (
 	Minus     // -
 	Star      // *
 	Slash     // /
+	LBrace    // {
+	RBrace    // }
+
+	Equal        // ==
+	NotEqual     // !=
+	Less         // <
+	LessEqual    // <=
+	Greater      // >
+	GreaterEqual // >=
+
+	// The lexer reads these words as identifiers; the parser turns them into
+	// operators.
+	And // Y
+	Or  // O
+	Not // No
 )
 
 var kindNames = [...]string{
@@ -42,6 +57,19 @@ var kindNames = [...]string{
 	Minus:     "'-'",
 	Star:      "'*'",
 	Slash:     "'/'",
+	LBrace:    "'{'",
+	RBrace:    "'}'",
+
+	Equal:        "'=='",
+	NotEqual:     "'!='",
+	Less:         "'<'",
+	LessEqual:    "'<='",
+	Greater:      "'>'",
+	GreaterEqual: "'>='",
+
+	And: "'Y'",
+	Or:  "'O'",
+	Not: "'No'",
 }
 
 func (k Kind) String() string {
@@ -55,6 +83,9 @@ func (k Kind) String() string {
 func (k Kind) IsOperator() bool {
 	return k == Plus || k == Minus || k == Star || k == Slash
 }
+
+// IsComparison reports whether k compares two values.
+func (k Kind) IsComparison() bool { return k >= Equal && k <= GreaterEqual }
 
 // Pos is a position in a source file. Line and Column start at 1 and
 // Column counts characters (runes), not bytes.

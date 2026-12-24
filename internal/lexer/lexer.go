@@ -30,6 +30,18 @@ var punctuation = map[rune]token.Kind{
 	'-': token.Minus,
 	'*': token.Star,
 	'/': token.Slash,
+	'{': token.LBrace,
+	'}': token.RBrace,
+	'<': token.Less,
+	'>': token.Greater,
+}
+
+// withEqual are the characters that form another token when followed by "=".
+var withEqual = map[rune]token.Kind{
+	'=': token.Equal,
+	'!': token.NotEqual,
+	'<': token.LessEqual,
+	'>': token.GreaterEqual,
 }
 
 func isASCIILetter(r rune) bool { return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') }
@@ -90,6 +102,10 @@ func Tokenize(line int, src string) ([]token.Token, error) {
 			}
 			toks = append(toks, token.Token{Kind: token.Text, Lit: string(runes[i+1 : end]), Pos: pos})
 			i = end + 1
+
+		case i+1 < len(runes) && runes[i+1] == '=' && withEqual[r] != 0:
+			toks = append(toks, token.Token{Kind: withEqual[r], Lit: string(runes[i : i+2]), Pos: pos})
+			i += 2
 
 		default:
 			kind, ok := punctuation[r]

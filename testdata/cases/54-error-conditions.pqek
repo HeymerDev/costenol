@@ -1,0 +1,18 @@
+n Entero;
+t Texto;
+ok Logico;
+n = 1;
+t = "a";
+Si (n) {
+}
+Si (t == n) {
+}
+Si (t < "b") {
+}
+Si (n Y ok) {
+}
+ok = No n;
+n = n > 1;
+n = 1 + (n > 1);
+Si (falta > 1 O verdadero) {
+}

@@ -4,7 +4,7 @@ package compiler
 
 import (
 	"errors"
-	"regexp"
+	"sort"
 	"strings"
 	"unicode"
 
@@ -21,10 +21,6 @@ type Program struct {
 	Stmts []ast.Stmt
 }
 
-// assignmentTarget finds the variable of a line that looks like an
-// assignment, even when the rest of the line has a syntax error.
-var assignmentTarget = regexp.MustCompile(`^\s*([A-Za-zñÑ][A-Za-z0-9ñÑ]*)\s*=`)
-
 // byteOrderMark may appear at the start of files saved by some editors.
 const byteOrderMark = 0xFEFF
 
@@ -32,9 +28,8 @@ const byteOrderMark = 0xFEFF
 // it returns every diagnostic in line order. The program is only valid when
 // there are no diagnostics.
 func Compile(src string) (*Program, []diag.Diagnostic) {
-	prog := &Program{}
-	table := checker.NewSymbolTable()
 	var diags []diag.Diagnostic
+	var tree builder
 
 	src = strings.TrimPrefix(src, string(rune(byteOrderMark)))
 	for i, line := range strings.Split(src, "\n") {
@@ -49,17 +44,21 @@ func Compile(src string) (*Program, []diag.Diagnostic) {
 		stmt, err := parseLine(lineNo, line)
 		if err != nil {
 			diags = append(diags, syntaxDiagnostic(lineNo, err))
-			if m := assignmentTarget.FindStringSubmatch(line); m != nil {
-				table.AssumeValue(m[1])
-			}
+			tree.addBroken(line)
 			continue
 		}
+		tree.add(stmt)
+	}
+	tree.finish()
+	diags = append(diags, tree.diags...)
 
+	table := checker.NewSymbolTable()
+	for _, stmt := range tree.stmts {
 		diags = append(diags, checker.Check(stmt, table)...)
-		prog.Stmts = append(prog.Stmts, stmt)
 	}
 
-	return prog, diags
+	sort.SliceStable(diags, func(i, j int) bool { return diags[i].Pos.Line < diags[j].Pos.Line })
+	return &Program{Stmts: tree.stmts}, diags
 }
 
 func parseLine(lineNo int, line string) (ast.Stmt, error) {
