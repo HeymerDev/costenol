@@ -27,7 +27,7 @@ test('underlines the whole token', () => {
 
 test('counts an emoji as one character', () => {
   assert.equal(
-    underlined("Error en línea 1, columna 21: Variable 'falta' no definida", 'Mensaje.Texto("🌴", falta);'), 'falta');
+    underlined("Error en línea 1, columna 20: Variable 'falta' no definida", 'Mensaje.Texto("🌴", falta);'), 'falta');
 });
 
 test('underlines the last character when something is missing at the end', () => {
