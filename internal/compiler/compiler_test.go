@@ -100,6 +100,27 @@ func TestCompileKeepsSyntaxErrorPosition(t *testing.T) {
 	}
 }
 
+func TestColumnsCountTheIndentation(t *testing.T) {
+	src := string(rune(byteOrderMark)) + strings.Join([]string{
+		"  x Texto",               // 1: missing semicolon, after the BOM
+		"\tx Entero;",             // 2: a tab counts as one character
+		"    x = \"veinte\";",     // 3: type error
+		"    x = 2 % 3;",          // 4: lexical error
+		"  Mensaje.Texto(falta);", // 5: undefined variable
+	}, "\n")
+
+	_, diags := Compile(src)
+	want := []string{
+		"Error sintáctico en línea 1, columna 10",
+		"Error en línea 3, columna 9: Tipos incompatibles",
+		"Error sintáctico en línea 4, columna 11",
+		"Error en línea 5, columna 17: Variable 'falta' no definida",
+	}
+	if got := messages(diags); !reflect.DeepEqual(got, want) {
+		t.Errorf("diagnostics:\n got: %q\nwant: %q", got, want)
+	}
+}
+
 func TestCompileWhitespaceAndLineEndings(t *testing.T) {
 	tests := []struct {
 		name string

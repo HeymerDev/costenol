@@ -102,6 +102,39 @@ func TestRunArguments(t *testing.T) {
 	}
 }
 
+func TestCheckDoesNotRunTheProgram(t *testing.T) {
+	const valid = "x Entero;\nx = Captura.Entero();\nMensaje.Texto(x);\n"
+	const invalid = "x Entero;\n  x = \"a\";\ny = 1;\n"
+	file := filepath.Join(t.TempDir(), "programa.pqek")
+	if err := os.WriteFile(file, []byte(invalid), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	const errorsOfInvalid = "Error en línea 2, columna 7: Tipos incompatibles\n" +
+		"Error en línea 3, columna 1: Variable 'y' no definida\n"
+
+	tests := []struct {
+		name     string
+		args     []string
+		stdin    string
+		wantCode int
+		wantOut  string
+	}{
+		{"valid program from standard input", []string{"--check", "-"}, valid, 0, ""},
+		{"errors from standard input", []string{"--check", "-"}, invalid, 1, errorsOfInvalid},
+		{"errors from a file", []string{"--check", file}, "", 1, errorsOfInvalid},
+		{"without a file", []string{"--check"}, "", 1, "Debes enviar un archivo .pqek\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run(tt.args, strings.NewReader(tt.stdin), &stdout, &stderr)
+			if code != tt.wantCode || stdout.String() != tt.wantOut || stderr.Len() != 0 {
+				t.Errorf("run(%q) = %d, %q, stderr %q; want %d, %q", tt.args, code, stdout.String(), stderr.String(), tt.wantCode, tt.wantOut)
+			}
+		})
+	}
+}
+
 func TestModuleVersion(t *testing.T) {
 	tests := map[string]string{
 		"v2.0.1":   "v2.0.1",

@@ -43,9 +43,10 @@ El programa te pregunta tu nombre y tu edad, y te responde.
 Con `go install`, el ejecutable queda en la carpeta `bin` de Go (la que muestra `go env GOPATH`), que debe estar en tu `PATH`.
 
 ```bash
-costenol archivo.pqek    # compila y ejecuta un programa
-costenol --help          # muestra la ayuda
-costenol --version       # muestra la versión
+costenol archivo.pqek           # compila y ejecuta un programa
+costenol --check archivo.pqek   # revisa los errores sin ejecutarlo
+costenol --help                 # muestra la ayuda
+costenol --version              # muestra la versión
 ```
 
 ---
@@ -121,6 +122,10 @@ La descripción completa del lenguaje, con todos sus detalles y rarezas conocida
 go run . examples/calculadora.pqek
 ```
 
+## Extensión de VS Code
+
+En [`editors/vscode`](editors/vscode) hay una extensión con colores, errores subrayados mientras escribes, un botón ▶ para ejecutar y snippets. Su [README](editors/vscode/README.md) explica cómo probarla e instalarla.
+
 ## Cómo funciona
 
 ```mermaid
@@ -144,6 +149,7 @@ Cada etapa es un paquete de Go dentro de [`internal/`](internal), con sus propia
 | [`testdata/cases`](testdata/cases) | 33 programas de prueba con su salida esperada |
 | [`examples`](examples) | Programas de ejemplo |
 | [`docs/spec.md`](docs/spec.md) | Especificación del lenguaje |
+| [`editors/vscode`](editors/vscode) | Extensión de VS Code |
 | [`tools/screenshots`](tools/screenshots) | Generador de las capturas de este README |
 
 El código está en inglés; lo que está en español es el lenguaje Costeñol y sus mensajes.
@@ -168,7 +174,7 @@ Las capturas de este README (`docs/assets/demo.svg` y `errores.svg`) salen de ej
 - **Lenguaje:** condicionales y comparaciones, ciclos, funciones, arreglos y operadores lógicos.
 - **Decisiones pendientes:** qué hacer con las rarezas heredadas de la primera versión ([sección 7 de la especificación](docs/spec.md#7-rarezas)).
 - **Compilador:** compilar a WebAssembly.
-- **Herramientas:** una extensión de VS Code y volver a conectar la IDE web de la primera versión (guardada en el tag [`js-v1.0.2`](https://github.com/HeymerDev/costenol/tree/js-v1.0.2)).
+- **Herramientas:** volver a conectar la IDE web de la primera versión (guardada en el tag [`js-v1.0.2`](https://github.com/HeymerDev/costenol/tree/js-v1.0.2)).
 
 ## Licencia
 

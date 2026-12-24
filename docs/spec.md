@@ -12,6 +12,7 @@ Cada comportamiento está respaldado por un caso en [`testdata/cases/`](../testd
 
 ```
 costenol <archivo.pqek>
+costenol --check <archivo.pqek>
 costenol --help       (o -h)
 costenol --version    (o -v)
 ```
@@ -21,6 +22,7 @@ costenol --version    (o -v)
 | Programa correcto | Lo que imprima el programa | | 0 |
 | Hay errores de compilación | Un error por línea, en orden | | 1 |
 | Error durante la ejecución (división por cero o se acabaron los datos para capturar) | Lo impreso hasta ese momento y el error | | 1 |
+| `--check <archivo>`: revisa sin ejecutar. Con `-` lee el programa de la entrada estándar | Nada si no hay errores; si los hay, uno por línea | | 0 o 1 |
 | Sin argumento | `Debes enviar un archivo .pqek` | | 1 |
 | El archivo no se puede leer | | `No se pudo leer el archivo '<ruta>': <motivo>` | 1 |
 | Falla la escritura de la salida | Lo que alcanzó a imprimirse | `Error al escribir la salida: <motivo>` | 1 |
@@ -183,7 +185,7 @@ Casos: `02`–`04`, `10`, `12`, `14`–`17`, `30`, `34`, `35`, `38`, `40`–`42`
 
 ## 5. Catálogo de mensajes de error
 
-`N` es el número de línea y `C` el de columna, los dos contados desde 1. La columna cuenta caracteres, así que una `ñ` o una letra con tilde cuentan como uno.
+`N` es el número de línea y `C` el de columna, los dos contados desde 1. La columna cuenta caracteres, así que una `ñ`, una letra con tilde o un tabulador cuentan como uno, y los espacios del inicio de la línea también cuentan.
 
 | Mensaje | Cuándo | A qué apunta la columna |
 |---|---|---|

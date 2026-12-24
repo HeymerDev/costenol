@@ -23,12 +23,10 @@ type Program struct {
 
 // assignmentTarget finds the variable of a line that looks like an
 // assignment, even when the rest of the line has a syntax error.
-var assignmentTarget = regexp.MustCompile(`^([A-Za-zñÑ][A-Za-z0-9ñÑ]*)\s*=`)
+var assignmentTarget = regexp.MustCompile(`^\s*([A-Za-zñÑ][A-Za-z0-9ñÑ]*)\s*=`)
 
 // byteOrderMark may appear at the start of files saved by some editors.
 const byteOrderMark = 0xFEFF
-
-func isBlank(r rune) bool { return unicode.IsSpace(r) || r == byteOrderMark }
 
 // Compile analyzes the whole source. It does not stop at the first error:
 // it returns every diagnostic in line order. The program is only valid when
@@ -38,10 +36,12 @@ func Compile(src string) (*Program, []diag.Diagnostic) {
 	table := checker.NewSymbolTable()
 	var diags []diag.Diagnostic
 
+	src = strings.TrimPrefix(src, string(rune(byteOrderMark)))
 	for i, line := range strings.Split(src, "\n") {
 		lineNo := i + 1
-		// Trimming also removes the '\r' of Windows line endings.
-		line = strings.TrimFunc(line, isBlank)
+		// This also removes the '\r' of Windows line endings. The indentation
+		// stays, because error columns count from the start of the line.
+		line = strings.TrimRightFunc(line, unicode.IsSpace)
 		if line == "" {
 			continue
 		}

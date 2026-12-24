@@ -1,0 +1,79 @@
+{
+  "name": "costenol",
+  "displayName": "Costeñol",
+  "description": "Colores, errores mientras escribes y botón de ejecutar para el lenguaje Costeñol (.pqek)",
+  "version": "0.1.0",
+  "publisher": "HeymerDev",
+  "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": { "color": "#0b3c5d", "theme": "dark" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HeymerDev/costenol.git",
+    "directory": "editors/vscode"
+  },
+  "bugs": { "url": "https://github.com/HeymerDev/costenol/issues" },
+  "homepage": "https://github.com/HeymerDev/costenol#readme",
+  "engines": { "vscode": "^1.86.0" },
+  "categories": ["Programming Languages", "Linters", "Snippets"],
+  "keywords": ["costeñol", "costenol", "pqek", "español", "compiler"],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Solo se puede ejecutar un programa guardado en tu equipo."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "costenol",
+        "aliases": ["Costeñol", "costenol"],
+        "extensions": [".pqek"],
+        "configuration": "./language-configuration.json",
+        "icon": { "light": "./icon.png", "dark": "./icon.png" }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "costenol",
+        "scopeName": "source.costenol",
+        "path": "./syntaxes/costenol.tmLanguage.json"
+      }
+    ],
+    "snippets": [{ "language": "costenol", "path": "./snippets/costenol.json" }],
+    "commands": [
+      {
+        "command": "costenol.run",
+        "title": "Ejecutar programa",
+        "category": "Costeñol",
+        "icon": "$(play)",
+        "enablement": "editorLangId == costenol"
+      }
+    ],
+    "keybindings": [
+      { "command": "costenol.run", "key": "ctrl+f5", "mac": "cmd+f5", "when": "editorLangId == costenol" }
+    ],
+    "menus": {
+      "editor/title/run": [
+        { "command": "costenol.run", "when": "resourceLangId == costenol", "group": "navigation" }
+      ]
+    },
+    "configuration": {
+      "title": "Costeñol",
+      "properties": {
+        "costenol.path": {
+          "type": "string",
+          "default": "costenol",
+          "scope": "machine",
+          "description": "Ruta del ejecutable costenol. Por defecto se busca en el PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/diagnostics.test.js",
+    "package": "npx --yes @vscode/vsce package"
+  }
+}

@@ -1,6 +1,7 @@
 // Command costenol compiles and runs a Costeñol program.
 //
 //	costenol archivo.pqek
+//	costenol --check archivo.pqek
 //	costenol --version
 //	costenol --help
 package main
@@ -52,6 +53,8 @@ const (
 Compila y ejecuta un programa de Costeñol.
 
 Opciones:
+  --check          revisa el programa y muestra sus errores, sin ejecutarlo
+                   (con - en lugar del archivo, lo lee de la entrada estándar)
   -h, --help       muestra esta ayuda
   -v, --version    muestra la versión
 `
@@ -80,7 +83,17 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	src, err := os.ReadFile(args[0])
+	// --check only compiles. Editors use it with "-" to check unsaved text.
+	checkOnly := args[0] == "--check"
+	if checkOnly {
+		args = args[1:]
+		if len(args) == 0 {
+			fmt.Fprintln(stdout, missingFile)
+			return 1
+		}
+	}
+
+	src, err := readSource(args[0], checkOnly, stdin)
 	if err != nil {
 		fmt.Fprintf(stderr, "No se pudo leer el archivo '%s': %v\n", args[0], err)
 		return 1
@@ -98,6 +111,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 1
 	}
 
+	if checkOnly {
+		return 0
+	}
+
 	if err := interpreter.New(stdin, stdout).Run(prog); err != nil {
 		// A runtime error, like a division by zero, is part of the program
 		// output; a failure to write the output is not.
@@ -110,4 +127,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// readSource reads the program. "-" means standard input, but only with
+// --check: a running program needs standard input for Captura.
+func readSource(path string, checkOnly bool, stdin io.Reader) ([]byte, error) {
+	if checkOnly && path == "-" {
+		return io.ReadAll(stdin)
+	}
+	return os.ReadFile(path)
 }

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Costeñol",
+  "scopeName": "source.costenol",
+  "patterns": [
+    { "include": "#declaration" },
+    { "include": "#call" },
+    { "include": "#string" },
+    { "include": "#boolean" },
+    { "include": "#type" },
+    { "include": "#number" },
+    { "include": "#variable" },
+    { "include": "#operator" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "declaration": {
+      "match": "^\\s*([A-Za-zñÑ][A-Za-z0-9ñÑ]*)\\s+(Entero|Real|Texto|Logico)(?=\\s*;)",
+      "captures": {
+        "1": { "name": "variable.other.declaration.costenol" },
+        "2": { "name": "storage.type.costenol" }
+      }
+    },
+    "call": {
+      "match": "(?<![A-Za-z0-9ñÑ])(Mensaje|Captura)\\s*(\\.)\\s*(Entero|Real|Texto|Logico)(?![A-Za-z0-9ñÑ])",
+      "captures": {
+        "1": { "name": "support.class.costenol" },
+        "2": { "name": "punctuation.accessor.costenol" },
+        "3": { "name": "support.function.costenol" }
+      }
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.costenol",
+          "match": "(\")[^\"]*(\")",
+          "captures": {
+            "1": { "name": "punctuation.definition.string.begin.costenol" },
+            "2": { "name": "punctuation.definition.string.end.costenol" }
+          }
+        },
+        { "name": "invalid.illegal.unclosed-string.costenol", "match": "\"[^\"]*$" }
+      ]
+    },
+    "boolean": {
+      "name": "constant.language.boolean.costenol",
+      "match": "(?<![A-Za-z0-9ñÑ])(verdadero|falso)(?![A-Za-z0-9ñÑ])"
+    },
+    "type": {
+      "name": "storage.type.costenol",
+      "match": "(?<![A-Za-z0-9ñÑ])(Entero|Real|Texto|Logico)(?![A-Za-z0-9ñÑ])"
+    },
+    "number": {
+      "name": "constant.numeric.costenol",
+      "match": "(?<![A-Za-z0-9ñÑ])\\d+(\\.\\d+)?"
+    },
+    "variable": {
+      "name": "variable.other.costenol",
+      "match": "[A-Za-zñÑ][A-Za-z0-9ñÑ]*"
+    },
+    "operator": {
+      "patterns": [
+        { "name": "keyword.operator.assignment.costenol", "match": "=" },
+        { "name": "keyword.operator.arithmetic.costenol", "match": "[+\\-*/]" }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        { "name": "punctuation.terminator.statement.costenol", "match": ";" },
+        { "name": "punctuation.separator.costenol", "match": "," }
+      ]
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "Declarar variable": {
+    "prefix": "var",
+    "body": "${1:nombre} ${2|Entero,Real,Texto,Logico|};$0",
+    "description": "Declara una variable con su tipo"
+  },
+  "Mostrar mensaje": {
+    "prefix": "mensaje",
+    "body": "Mensaje.Texto(\"${1:texto}\");$0",
+    "description": "Muestra un texto en la terminal"
+  },
+  "Mostrar variable": {
+    "prefix": "mensajevar",
+    "body": "Mensaje.Texto(\"${1:texto}: \", ${2:variable});$0",
+    "description": "Muestra un texto seguido de una variable"
+  },
+  "Capturar dato": {
+    "prefix": "captura",
+    "body": "${1:variable} = Captura.${2|Entero,Real,Texto,Logico|}();$0",
+    "description": "Lee un dato que escribe el usuario"
+  },
+  "Preguntar un dato": {
+    "prefix": "preguntar",
+    "body": [
+      "${1:nombre} ${2|Texto,Entero,Real,Logico|};",
+      "Mensaje.Texto(\"${3:¿Cuál es tu nombre?}\");",
+      "$1 = Captura.$2();$0"
+    ],
+    "description": "Declara una variable, muestra una pregunta y lee la respuesta"
+  }
+}
